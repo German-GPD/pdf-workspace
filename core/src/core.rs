@@ -441,6 +441,7 @@ impl Core {
     pub fn register_document(
         &self, path: &str, file_name: &str, file_size: Option<u64>, page_count: Option<u32>,
     ) -> CoreResult<Document> {
+        let _file_operation = self.file_operations.lock().map_err(|_| CoreError::LockPoisoned)?;
         let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
         documents::register(db.connection(), path, file_name, file_size, page_count)
     }
@@ -481,6 +482,7 @@ impl Core {
     }
 
     pub fn relocate_document(&self, id: &str, new_path: &str, new_file_name: &str) -> CoreResult<Document> {
+        let _file_operation = self.file_operations.lock().map_err(|_| CoreError::LockPoisoned)?;
         let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
         documents::relocate(db.connection(), id, new_path, new_file_name)
     }
