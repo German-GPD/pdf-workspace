@@ -2,7 +2,7 @@ import * as pdfjs from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { PDFDocument, rgb } from "pdf-lib";
-import { isTauri } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { appLocalDataDir, join } from "@tauri-apps/api/path";
 import { open, save } from "@tauri-apps/plugin-dialog";
@@ -496,6 +496,10 @@ renderLists();
 applyTheme();
 setTool("select");
 if (isTauri()) {
+  void invoke("initialize_workspace").catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    showError("Не удалось подготовить локальное хранилище: " + message);
+  });
   void getVersion().then((version) => { $("app-version").textContent = "v" + version; });
   window.setTimeout(() => void checkForUpdates(true), 2500);
 }
