@@ -264,20 +264,24 @@ impl Core {
         let content_hash = format!("{:x}", hasher.finalize());
         file.seek(SeekFrom::Start(0))?;
 
-        {
+        let existing_candidates = {
             let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
             let managed_root = self.root.join("library").canonicalize()?;
-            if let Some(existing) = documents::find_by_hash(db.connection(), &content_hash, None)?
+            documents::find_by_hash(db.connection(), &content_hash, None)?
                 .into_iter()
-                .find(|document| {
-                    if !document.is_in_library {
-                        return false;
-                    }
-                    Path::new(&document.path).canonicalize()
-                        .is_ok_and(|path| path.is_file() && path.starts_with(&managed_root))
+                .filter(|document| {
+                    document.is_in_library
+                        && Path::new(&document.path).canonicalize()
+                            .is_ok_and(|path| path.is_file() && path.starts_with(&managed_root))
                 })
-            {
-                return Ok(existing);
+                .collect::<Vec<_>>()
+        };
+
+        for candidate in existing_candidates {
+            if let Ok(refreshed) = self.fingerprint_document(&candidate.id) {
+                if refreshed.content_hash.as_deref() == Some(content_hash.as_str()) {
+                    return Ok(refreshed);
+                }
             }
         }
 
