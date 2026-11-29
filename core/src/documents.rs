@@ -124,6 +124,37 @@ pub fn mark_opened(
     })
 }
 
+pub fn update_position(connection: &Connection, id: &str, page: u32, zoom: f64) -> CoreResult<RecentDocument> {
+    if page == 0 || !zoom.is_finite() || zoom <= 0.0 || zoom > 10.0 {
+        return Err(CoreError::InvalidInput("Page must be positive and zoom must be between 0 and 10".into()));
+    }
+    let document = get(connection, id)?
+        .ok_or_else(|| CoreError::NotFound(format!("Document '{id}'")))?;
+    if document.page_count.is_some_and(|total| page > total) {
+        return Err(CoreError::InvalidInput("Requested page exceeds the document page count".into()));
+    }
+
+    let changed = connection.execute(
+        "UPDATE recent_documents SET last_page = ?2, zoom = ?3 WHERE document_id = ?1",
+        params![id, i64::from(page), zoom],
+    )?;
+    if changed == 0 {
+        return mark_opened(connection, id, page, zoom);
+    }
+
+    let (opened_at, last_page, saved_zoom): (i64, i64, f64) = connection.query_row(
+        "SELECT opened_at, last_page, zoom FROM recent_documents WHERE document_id = ?1",
+        [id],
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+    )?;
+    Ok(RecentDocument {
+        document,
+        opened_at,
+        last_page: last_page.max(1) as u32,
+        zoom: saved_zoom,
+    })
+}
+
 pub fn list_recent(connection: &Connection, limit: u32) -> CoreResult<Vec<RecentDocument>> {
     let limit = limit.clamp(1, 500);
     let mut statement = connection.prepare(
