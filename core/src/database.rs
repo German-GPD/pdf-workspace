@@ -326,6 +326,32 @@ mod tests {
     use rusqlite::Connection;
 
     #[test]
+    fn upgrades_schema_version_four_to_five() {
+        let path = std::env::temp_dir().join(format!(
+            "pdf-workspace-schema-upgrade-{}.sqlite3",
+            uuid::Uuid::new_v4()
+        ));
+        {
+            let _database = Database::open(&path).unwrap();
+        }
+        let connection = Connection::open(&path).unwrap();
+        connection.execute_batch(
+            "DROP INDEX IF EXISTS idx_documents_content_hash;
+             ALTER TABLE documents DROP COLUMN content_hash;
+             DELETE FROM schema_migrations WHERE version = 5;
+             PRAGMA user_version = 4;"
+        ).unwrap();
+        drop(connection);
+
+        let database = Database::open(&path).unwrap();
+        assert_eq!(database.schema_version().unwrap(), 5);
+        drop(database);
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_file(path.with_extension("sqlite3-wal"));
+        let _ = std::fs::remove_file(path.with_extension("sqlite3-shm"));
+    }
+
+    #[test]
     fn rejects_inconsistent_schema_migration_history() {
         let path = std::env::temp_dir().join(format!(
             "pdf-workspace-invalid-schema-{}.sqlite3",
