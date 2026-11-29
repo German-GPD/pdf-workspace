@@ -155,6 +155,25 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
             core.delete_annotation(&string(&payload, "id")?).map_err(|e| e.to_string())?;
             Ok(Value::Null)
         },
+        "notes.create" => to_json(core.create_note(
+            &string(&payload, "documentId")?,
+            number_u32(&payload, "page", None)?,
+            &string(&payload, "title")?,
+            &string(&payload, "content")?,
+        ).map_err(|e| e.to_string())?),
+        "notes.update" => to_json(core.update_note(
+            &string(&payload, "id")?,
+            number_u32(&payload, "page", None)?,
+            &string(&payload, "title")?,
+            &string(&payload, "content")?,
+        ).map_err(|e| e.to_string())?),
+        "notes.list" => to_json(core.list_notes(
+            &string(&payload, "documentId")?,
+        ).map_err(|e| e.to_string())?),
+        "notes.delete" => {
+            core.delete_note(&string(&payload, "id")?).map_err(|e| e.to_string())?;
+            Ok(Value::Null)
+        },
         "bookmarks.add" => to_json(core.add_bookmark(
             &string(&payload, "documentId")?,
             number_u32(&payload, "page", None)?,
