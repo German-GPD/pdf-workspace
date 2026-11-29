@@ -15,7 +15,10 @@ public sealed class PdfWorkspaceCore : IDisposable
 
     private PdfWorkspaceCore(SafeCoreHandle handle) => _handle = handle;
 
-    /// <summary>The major version of the native JSON/C ABI contract.</summary>
+    /// <summary>The major ABI version supported by this managed bridge.</summary>
+    public const uint SupportedApiVersion = 1;
+
+    /// <summary>The major version reported by the loaded native library.</summary>
     public static uint ApiVersion => NativeMethods.GetApiVersion();
 
     /// <summary>
@@ -25,6 +28,13 @@ public sealed class PdfWorkspaceCore : IDisposable
     public static PdfWorkspaceCore Open(string workspaceRoot)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(workspaceRoot);
+
+        uint nativeApiVersion = ApiVersion;
+        if (nativeApiVersion != SupportedApiVersion)
+        {
+            throw new PdfWorkspaceCoreException(
+                $"Incompatible Rust Core ABI version {nativeApiVersion}; this bridge supports version {SupportedApiVersion}.");
+        }
 
         IntPtr root = Marshal.StringToCoTaskMemUTF8(workspaceRoot);
         IntPtr response = IntPtr.Zero;
