@@ -405,6 +405,9 @@ mod tests {
         let root = std::env::temp_dir().join(format!("pdf-workspace-ffi-{}", Uuid::new_v4()));
         let core = Core::open(&root).expect("core should initialize");
 
+        let api_version = execute(&core, json!({"action":"core.apiVersion"})).unwrap();
+        assert_eq!(api_version.as_u64(), Some(1));
+
         let document = execute(&core, json!({
             "action":"documents.register",
             "payload":{"path":"dispatch.pdf","fileName":"dispatch.pdf","pageCount":3}
