@@ -24,8 +24,7 @@ PDF Workspace is a Windows-first, local-first desktop application for reading an
 - UI for bookmarks, notes, richer annotation tools, and full workspace restoration.
 - The adaptive, configurable **Monic Control Bar**.
 - A more complete settings and personalization system.
-- Evaluate a C# / WebView2 host after the Rust Core is reviewed. If adopted, it replaces the Tauri shell and consumes the same Rust Core through the C ABI; the two desktop shells must not be nested or maintained as parallel runtime layers.
-- A C# / WebView2 host is a future alternative shell; an initial .NET 8 native interop library now exists, but no C# desktop host is implemented.
+- A C# / WebView2 host is a future alternative shell to evaluate after Rust Core review. An initial .NET 8 native interop library exists, but no C# desktop shell is implemented; if adopted, it replaces Tauri and consumes the same Rust Core through the C ABI.
 - Linux compatibility work after the Windows experience is stabilized.
 
 ## 2. Repository layout — current
