@@ -304,6 +304,26 @@ impl Core {
         library::delete_collection(db.connection(), id)
     }
 
+    pub fn create_note(&self, document_id: &str, page: u32, title: &str, content: &str) -> CoreResult<crate::models::Note> {
+        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        crate::notes::create(db.connection(), document_id, page, title, content)
+    }
+
+    pub fn update_note(&self, id: &str, page: u32, title: &str, content: &str) -> CoreResult<crate::models::Note> {
+        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        crate::notes::update(db.connection(), id, page, title, content)
+    }
+
+    pub fn list_notes(&self, document_id: &str) -> CoreResult<Vec<crate::models::Note>> {
+        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        crate::notes::list(db.connection(), document_id)
+    }
+
+    pub fn delete_note(&self, id: &str) -> CoreResult<()> {
+        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        crate::notes::delete(db.connection(), id)
+    }
+
     pub fn save_annotation(
         &self, document_id: &str, page: u32, kind: &str, payload: &serde_json::Value,
     ) -> CoreResult<AnnotationRecord> {
