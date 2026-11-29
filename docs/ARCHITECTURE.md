@@ -99,7 +99,7 @@ These are deliberate targets for stabilization and refactoring, not claims that 
 
 1. **Frontend modularity:** application behavior is concentrated in `main.ts`; separate modules are needed for PDF rendering, search, annotations, library/history, settings, and updater behavior.
 2. **Persistence:** localStorage is simple but is not a robust long-term data layer for a growing library. A database choice and migration strategy remain open.
-3. **Rust domain layer:** the current Rust entry point registers plugins; domain-specific commands and services still need a clear structure.
+3. **Rust domain layer:** workspace metadata and initialization now have a first framework-independent module; document, PDF, settings, and update services still need to be designed and separated.
 4. **Error handling:** file access, malformed PDFs, export failures, and interrupted operations need systematic handling and recovery.
 5. **Document identity:** path-based local keys need a more resilient strategy for renamed, moved, or duplicated files.
 6. **Testing:** automated and manual coverage must be expanded before any BETA claim.
