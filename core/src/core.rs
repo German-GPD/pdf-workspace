@@ -93,6 +93,7 @@ fn recover_managed_trash(root: &Path, connection: &rusqlite::Connection) -> Core
 pub struct Core {
     root: PathBuf,
     database: Mutex<Database>,
+    // Acquire before the database mutex for operations touching managed files.
     file_operations: Mutex<()>,
 }
 
