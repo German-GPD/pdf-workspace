@@ -300,7 +300,7 @@ impl Core {
         };
 
         for candidate in existing_candidates {
-            if let Ok(refreshed) = self.fingerprint_document(&candidate.id) {
+            if let Ok(refreshed) = self.fingerprint_document_unlocked(&candidate.id) {
                 if refreshed.content_hash.as_deref() == Some(content_hash.as_str()) {
                     return Ok(refreshed);
                 }
@@ -567,7 +567,7 @@ impl Core {
     }
 
     /// Computes and persists a SHA-256 fingerprint for a registered PDF.
-    pub fn fingerprint_document(&self, id: &str) -> CoreResult<Document> {
+    fn fingerprint_document_unlocked(&self, id: &str) -> CoreResult<Document> {
         use sha2::{Digest, Sha256};
         use std::io::{Read, Seek, SeekFrom};
 
@@ -607,6 +607,11 @@ impl Core {
 
         let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
         documents::set_content_hash(db.connection(), id, &hash)
+    }
+
+    pub fn fingerprint_document(&self, id: &str) -> CoreResult<Document> {
+        let _file_operation = self.file_operations.lock().map_err(|_| CoreError::LockPoisoned)?;
+        self.fingerprint_document_unlocked(id)
     }
 
     /// Returns other registered documents with identical file contents.
