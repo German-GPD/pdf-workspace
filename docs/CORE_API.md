@@ -87,7 +87,7 @@ Supported actions:
 | `documents.open` | `id`, optional `page`, `zoom` | Updated recent-document record |
 | `documents.recent` | optional `limit` | Recent documents |
 | `documents.setFavorite` | `id`, `favorite` | Updated document |
-| `documents.relocate` | `id`, `newPath`, `newFileName` | Updated document path |
+| `documents.relocate` | `id`, `newPath`, `newFileName` | Validates and stores the canonical path of an existing PDF file |
 | `documents.clearRecent` | none | null |
 | `documents.remove` | `id` | null |
 | `library.importPdf` | `path`, optional `pageCount` | Validates, atomically copies a PDF into managed storage, and registers it |
