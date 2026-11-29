@@ -10,6 +10,12 @@ namespace PdfWorkspace.Core;
 /// </summary>
 public sealed class PdfWorkspaceCore : IDisposable
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true
+    };
+
     private readonly SafeCoreHandle _handle;
     private bool _disposed;
 
@@ -28,6 +34,8 @@ public sealed class PdfWorkspaceCore : IDisposable
     public static PdfWorkspaceCore Open(string workspaceRoot)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(workspaceRoot);
+        if (workspaceRoot.Contains('\0'))
+            throw new ArgumentException("Workspace root cannot contain a NUL character.", nameof(workspaceRoot));
 
         uint nativeApiVersion = ApiVersion;
         if (nativeApiVersion != SupportedApiVersion)
@@ -73,7 +81,7 @@ public sealed class PdfWorkspaceCore : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentException.ThrowIfNullOrWhiteSpace(action);
 
-        string request = JsonSerializer.Serialize(new CoreRequest(action, payload ?? new { }));
+        string request = JsonSerializer.Serialize(new CoreRequest(action, payload ?? new { }), JsonOptions);
         IntPtr requestUtf8 = Marshal.StringToCoTaskMemUTF8(request);
         IntPtr response = IntPtr.Zero;
 
@@ -108,7 +116,7 @@ public sealed class PdfWorkspaceCore : IDisposable
     public T? Execute<T>(string action, object? payload = null)
     {
         JsonElement data = Execute(action, payload);
-        return data.Deserialize<T>();
+        return data.Deserialize<T>(JsonOptions);
     }
 
     /// <summary>Closes the native Rust Core handle.</summary>
