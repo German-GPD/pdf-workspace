@@ -26,7 +26,7 @@ The host supplies the application's private data directory. The core creates onl
 | `library/` | Application-managed PDF copies |
 | `annotations/` | Reserved for annotation exports and attachments |
 | `backups/` | Database snapshots created by the core |
-| `cache/` | Reserved for disposable cache data |
+| `cache/` | Disposable cache data and crash-recovery staging for managed-file deletion |
 
 The database path is `database/pdf-workspace.sqlite3`. The current schema version is 5.
 
@@ -216,6 +216,7 @@ The first import preserves document paths, names, recent timestamps, library mem
 
 - `documents.checkAvailability` reports whether registered paths currently resolve to files. `documents.relocate` only accepts an existing PDF and stores its canonical path. These operations do not automatically search the disk for moved files.
 - `documents.fingerprint` streams the file through SHA-256, validates the PDF header, detects basic concurrent file changes, and persists the digest. `documents.findDuplicates` recalculates the selected file's digest and returns other registered records with matching content. Fingerprinting is on demand; the core does not scan the entire library automatically.
+- On startup, the core recovers interrupted managed-file deletions: staged files are restored when the document record still exists, and stale staged files are cleaned when the record was already deleted. Conflicting files are preserved in the recovery area rather than overwritten.
 - Managed PDF import validates the file extension and PDF header, copies from an already-open source handle to a temporary file, verifies the copied size, atomically renames it into the app-owned library, and registers metadata in a SQLite transaction. If registration fails, the copied file is removed. Managed deletion moves the copy into a private trash staging area before the database transaction; on transaction failure the file is restored. External source files are rejected. PDF parsing, page rendering, text extraction, and annotated-PDF export remain in the TypeScript/PDF.js/PDF-lib frontend. The core stores structured annotations, bookmarks, and notes but does not parse PDF page content.
 - A reusable C ABI handle is implemented for native hosts; the convenience one-shot JSON call still opens the database for each request.
 - There is no C# host wired to the native library yet.
