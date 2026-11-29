@@ -89,6 +89,7 @@ Supported actions:
 | `documents.relocate` | `id`, `newPath`, `newFileName` | Updated document path |
 | `documents.clearRecent` | none | null |
 | `documents.remove` | `id` | null |
+| `library.importPdf` | `path` | Copies a validated PDF into managed storage and registers it |
 | `library.listDocuments` | optional `query` | Documents marked as in-library |
 | `library.setDocumentMembership` | `id`, `inLibrary` | Updated document |
 | `library.createCollection` | `name`, optional `description` | Collection |
@@ -208,7 +209,7 @@ The first import preserves document paths, names, recent timestamps, library mem
 
 ## Current limitations
 
-- PDF parsing, page rendering, text extraction, and annotated-PDF export remain in the TypeScript/PDF.js/PDF-lib frontend. The core stores structured annotations, bookmarks, and notes but does not parse PDF page content.
+- Managed PDF import copies an existing PDF into the app-owned library after checking its extension and PDF header. PDF parsing, page rendering, text extraction, and annotated-PDF export remain in the TypeScript/PDF.js/PDF-lib frontend. The core stores structured annotations, bookmarks, and notes but does not parse PDF page content.
 - A reusable C ABI handle is implemented for native hosts; the convenience one-shot JSON call still opens the database for each request.
 - There is no C# host wired to the native library yet.
 - Database backup creation, integrity verification, guarded restore with a pre-restore safety snapshot, and bounded retention cleanup are implemented in code; they still require authorized verification.
