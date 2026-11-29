@@ -153,13 +153,13 @@ impl Core {
     /// Copies a validated PDF into the application-managed library and registers it.
     /// The copied file is removed if database registration fails.
     pub fn import_pdf_into_library(&self, source_path: &str) -> CoreResult<Document> {
-        use std::io::Read;
+        use std::io::{Read, Seek, SeekFrom, Write};
 
-        let source = Path::new(source_path.trim());
-        if source_path.trim().is_empty() {
+        let source_path = source_path.trim();
+        if source_path.is_empty() {
             return Err(CoreError::InvalidInput("Source PDF path is required".into()));
         }
-        let source = source.canonicalize()?;
+        let source = Path::new(source_path).canonicalize()?;
         if !source.is_file() || !source.extension().and_then(|value| value.to_str())
             .is_some_and(|value| value.eq_ignore_ascii_case("pdf"))
         {
@@ -173,34 +173,53 @@ impl Core {
         if !header[..read].windows(5).any(|window| window == b"%PDF-") {
             return Err(CoreError::InvalidInput("The selected file does not contain a PDF header".into()));
         }
+        file.seek(SeekFrom::Start(0))?;
 
         let original_name = source.file_name().and_then(|value| value.to_str()).unwrap_or("document.pdf");
         let safe_name: String = original_name.chars()
             .map(|character| if character.is_control() || ['<', '>', ':', '"', '/', '\\', '|', '?', '*'].contains(&character) { '_' } else { character })
             .collect();
-        let stored_name = safe_name.clone();
-        let unique_name = format!("{}-{}", uuid::Uuid::new_v4(), safe_name);
+        let stored_name = if safe_name.trim().is_empty() { "document.pdf".to_string() } else { safe_name };
+        let unique_name = format!("{}-{}", uuid::Uuid::new_v4(), stored_name);
         let library_root = self.root.join("library");
         std::fs::create_dir_all(&library_root)?;
         let destination = library_root.join(unique_name);
         let temporary = destination.with_extension("pdf.tmp");
 
-        if let Err(error) = std::fs::copy(&source, &temporary) {
+        let copy_result = (|| -> CoreResult<()> {
+            let mut output = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&temporary)?;
+            let copied = std::io::copy(&mut file, &mut output)?;
+            if copied != file_size {
+                return Err(CoreError::InvalidInput("The source PDF changed while it was being copied".into()));
+            }
+            output.flush()?;
+            output.sync_all()?;
+            std::fs::rename(&temporary, &destination)?;
+            Ok(())
+        })();
+
+        if let Err(error) = copy_result {
             let _ = std::fs::remove_file(&temporary);
-            return Err(error.into());
-        }
-        if let Err(error) = std::fs::rename(&temporary, &destination) {
-            let _ = std::fs::remove_file(&temporary);
-            return Err(error.into());
+            return Err(error);
         }
 
         let destination_string = destination.to_string_lossy().into_owned();
-        let registration = self.register_document(
-            &destination_string,
-            &stored_name,
-            Some(file_size),
-            None,
-        ).and_then(|document| self.set_document_in_library(&document.id, true));
+        let registration = (|| -> CoreResult<Document> {
+            let mut db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+            db.transaction(|transaction| {
+                let document = documents::register(
+                    transaction,
+                    &destination_string,
+                    &stored_name,
+                    Some(file_size),
+                    None,
+                )?;
+                documents::set_in_library(transaction, &document.id, true)
+            })
+        })();
 
         match registration {
             Ok(document) => Ok(document),
