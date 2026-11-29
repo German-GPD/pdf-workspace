@@ -94,7 +94,7 @@ Supported actions:
 | `documents.setFavorite` | `id`, `favorite` | Updated document |
 | `documents.relocate` | `id`, `newPath`, `newFileName` | Validates and stores the canonical path of an existing PDF file |
 | `documents.clearRecent` | none | null |
-| `documents.remove` | `id` | null |
+| `documents.remove` | `id` | Removes an external document record only; managed library files are rejected and must use `library.removeManagedPdf` |
 | `library.importPdf` | `path`, optional `pageCount` | Validates and fingerprints the PDF, reuses an identical valid managed copy, or atomically copies and registers a new one |
 | `library.removeManagedPdf` | `id` | Removes a managed copy and its database records; never deletes an external original |
 | `library.listDocuments` | optional `query` | Documents marked as in-library |
@@ -124,7 +124,7 @@ Supported actions:
 | `settings.list` | none | All settings |
 | `settings.remove` | `key` | null |
 
-Action names and JSON field names are case-sensitive. Unknown actions and invalid input return an error envelope.
+Action names and JSON field names are case-sensitive. Unknown actions and invalid input return an error envelope. Managed import, managed deletion, and external metadata deletion are serialized by the core's file-operation lock to avoid conflicting file/database transitions.
 
 ## C ABI ownership
 
