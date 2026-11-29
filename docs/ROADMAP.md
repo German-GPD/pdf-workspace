@@ -39,8 +39,9 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 
 **Status: in progress — Rust core foundation started**
 
-- [x] Establish a framework-independent Rust workspace module.
+- [x] Create a standalone Rust core crate, independent from the Tauri desktop adapter.
 - [x] Add a thin Tauri command adapter and register workspace commands.
+- [x] Expose an initial C ABI for future native-host integration and document string ownership.
 - [x] Define app-owned local storage areas for library, annotations, backups, and cache.
 - [x] Initialize the Rust workspace storage from the desktop startup flow.
 - [ ] Map the current `main.ts` responsibilities and identify safe module boundaries.
