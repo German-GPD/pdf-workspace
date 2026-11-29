@@ -968,6 +968,7 @@ mod tests {
         let managed_path = std::path::Path::new(&imported.path).to_path_buf();
         assert!(managed_path.is_file());
         assert_eq!(core.list_library_documents(None).unwrap().len(), 1);
+        assert!(core.remove_document(&imported.id).is_err(), "managed copies require the managed-delete workflow");
 
         // A managed file can be edited outside the app; stale hashes must not cause a false dedupe.
         std::fs::write(&managed_path, b"%PDF-1.7\\nmodified managed copy").unwrap();
