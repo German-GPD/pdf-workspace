@@ -52,7 +52,7 @@ fn number_u32(payload: &Value, key: &str, default: Option<u32>) -> Result<u32, S
     }
 }
 
-fn dispatch(core: &Core, request: Value) -> Result<Value, String> {
+pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
     let action = string(&request, "action")?;
     let payload = request.get("payload").cloned().unwrap_or_else(|| json!({}));
 
@@ -179,7 +179,7 @@ pub unsafe extern "C" fn pdf_workspace_core_execute_json(
             .map_err(|error| format!("Request JSON must be UTF-8: {error}"))?;
         let request: Value = serde_json::from_str(request).map_err(|error| format!("Invalid request JSON: {error}"))?;
         let core = Core::open(root).map_err(|error| error.to_string())?;
-        dispatch(&core, request)
+        execute(&core, request)
     }));
 
     match outcome {
