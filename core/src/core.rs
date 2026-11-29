@@ -280,6 +280,22 @@ impl Core {
         Ok(())
     }
 
+    /// Reports whether each registered document path currently resolves to a regular file.
+    pub fn check_document_availability(&self) -> CoreResult<Vec<crate::models::DocumentAvailability>> {
+        let documents = self.list_documents(None, false)?;
+        Ok(documents.into_iter().map(|document| {
+            let path = PathBuf::from(&document.path);
+            let exists = path.exists();
+            let is_file = path.is_file();
+            crate::models::DocumentAvailability {
+                id: document.id,
+                path: document.path,
+                exists,
+                is_file,
+            }
+        }).collect())
+    }
+
     pub fn register_document(
         &self, path: &str, file_name: &str, file_size: Option<u64>, page_count: Option<u32>,
     ) -> CoreResult<Document> {
