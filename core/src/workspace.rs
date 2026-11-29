@@ -2,6 +2,8 @@ use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::error::CoreResult;
+
 const WORKSPACE_DIRECTORIES: [&str; 5] = [
     "library",
     "annotations",
@@ -58,13 +60,11 @@ pub fn get_info(root: PathBuf) -> WorkspaceInfo {
 
 /// Creates only known application-owned directories under the supplied app-data root.
 /// The desktop adapter is responsible for resolving this root; no arbitrary user path is accepted.
-pub fn initialize(root: PathBuf) -> Result<WorkspaceInfo, String> {
-    fs::create_dir_all(&root)
-        .map_err(|error| format!("Could not create application data directory: {error}"))?;
+pub fn initialize(root: PathBuf) -> CoreResult<WorkspaceInfo> {
+    fs::create_dir_all(&root)?;
 
     for name in WORKSPACE_DIRECTORIES {
-        fs::create_dir_all(root.join(name))
-            .map_err(|error| format!("Could not initialize '{name}' storage: {error}"))?;
+        fs::create_dir_all(root.join(name))?;
     }
 
     Ok(workspace_info_from(root))
