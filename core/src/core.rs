@@ -67,6 +67,16 @@ impl Core {
         documents::list_recent(db.connection(), limit)
     }
 
+    pub fn set_document_in_library(&self, id: &str, in_library: bool) -> CoreResult<Document> {
+        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        documents::set_in_library(db.connection(), id, in_library)
+    }
+
+    pub fn list_library_documents(&self, query: Option<&str>) -> CoreResult<Vec<Document>> {
+        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        documents::list_library(db.connection(), query)
+    }
+
     pub fn relocate_document(&self, id: &str, new_path: &str, new_file_name: &str) -> CoreResult<Document> {
         let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
         documents::relocate(db.connection(), id, new_path, new_file_name)
