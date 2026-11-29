@@ -37,7 +37,7 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 
 ## Stage 2 — Stabilize and modularize the existing MVP
 
-**Status: in progress — Rust domain, SQLite, native API, and desktop persistence implemented; verification and owner review remain**
+**Status: in progress — Rust domain, SQLite, native API, .NET interop bridge, and desktop persistence implemented; verification and owner review remain**
 
 - [x] Create a standalone Rust core crate, independent from the Tauri desktop adapter.
 - [x] Add a thin Tauri command adapter and register workspace commands.
@@ -51,6 +51,7 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 - [ ] Separate recent documents and library behavior.
 - [ ] Separate appearance/settings and updater flows.
 - [x] Define a C ABI and header for native C# / WebView2 host integration.
+- [x] Add an initial .NET 8 interop library with reusable-handle ownership and UTF-8 JSON calls (static review only; build/runtime verification pending).
 - [x] Add a generic Tauri IPC bridge that delegates domain requests to the Rust core.
 - [ ] Build and verify the planned C# / WebView2 host when authorized.
 - [ ] Keep behavior unchanged while extracting modules.
