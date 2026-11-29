@@ -82,6 +82,9 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
             number_u32(&payload, "page", Some(1))?,
             payload.get("zoom").and_then(Value::as_f64).unwrap_or(1.0),
         ).map_err(|e| e.to_string())?),
+        "library.importPdf" => to_json(core.import_pdf_into_library(
+            &string(&payload, "path")?,
+        ).map_err(|e| e.to_string())?),
         "library.listDocuments" => to_json(core.list_library_documents(
             optional_string(&payload, "query")?.as_deref(),
         ).map_err(|e| e.to_string())?),
