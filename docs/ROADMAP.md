@@ -37,11 +37,17 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 
 ## Stage 2 — Stabilize and modularize the existing MVP
 
+**Status: in progress — Rust core foundation started**
+
+- [x] Establish a framework-independent Rust workspace module.
+- [x] Add a thin Tauri command adapter and register workspace commands.
+- [x] Define app-owned local storage areas for library, annotations, backups, and cache.
 - [ ] Map the current `main.ts` responsibilities and identify safe module boundaries.
 - [ ] Separate PDF loading/rendering/navigation/search.
 - [ ] Separate annotation state, drawing, persistence, and export.
 - [ ] Separate recent documents and library behavior.
 - [ ] Separate appearance/settings and updater flows.
+- [ ] Define the long-term host boundary so the Rust core can later be called by the planned C# / WebView2 desktop host without coupling domain logic to Tauri.
 - [ ] Keep behavior unchanged while extracting modules.
 - [ ] Document manual verification scenarios; do not run them without authorization.
 - [ ] Owner review and acceptance.
@@ -129,4 +135,4 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 | 71–99% | BETA testing, fixes, compatibility, and release preparation |
 | **100%** | Owner-approved stable 1.0 |
 
-The current README baseline remains **20%** until this documentation stage is reviewed and accepted. Progress must not be increased just because planned work has been written down.
+The README baseline remains **20%**. The Rust core foundation is active work and is not yet a completed or owner-accepted stage. Progress must not be increased just because initial scaffolding or planned work has been written down.
