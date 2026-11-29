@@ -207,6 +207,22 @@ static extern void pdf_workspace_core_destroy(IntPtr handle);
 
 This is an interop example, not a compiled or verified C# host. The native library must be built for the target architecture and placed where the host's native loader can find it.
 
+## Native library build output
+
+When the project owner authorizes a build, the standalone crate can produce its native library with:
+
+```powershell
+cargo build --release --manifest-path core/Cargo.toml
+```
+
+With the default target directory, the release library is placed under `core/target/release/`:
+
+- Windows: `pdf_workspace_core.dll`
+- Linux: `libpdf_workspace_core.so`
+- macOS: `libpdf_workspace_core.dylib`
+
+The native library architecture must match the desktop host process (for example, x64 host with x64 library). The current Tauri application still uses the Rust crate as an `rlib`; this native-library output is intended for the future C# host and is not currently loaded by the application.
+
 ## Legacy data migration
 
 The earlier MVP stored recent documents, library entries, annotations, and theme in localStorage. On desktop startup, the Tauri frontend sends that legacy snapshot to `migration.importLegacy`. After migration, desktop history, library membership, annotations, and theme use the Rust Core API and SQLite. Browser-only mode retains localStorage as its fallback.
