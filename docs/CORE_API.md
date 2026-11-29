@@ -82,6 +82,7 @@ Supported actions:
 | `migration.importLegacy` | `recent`, `library`, `annotations`, optional `theme` | Import report; idempotent |
 | `documents.register` | `path`, `fileName`, optional `fileSize`, `pageCount` | Document |
 | `documents.get` | `id` | Document or null |
+| `documents.checkAvailability` | none | Reports missing and available registered file paths |
 | `documents.list` | optional `query`, `favoritesOnly` | All registered documents |
 | `documents.open` | `id`, optional `page`, `zoom` | Updated recent-document record |
 | `documents.recent` | optional `limit` | Recent documents |
@@ -90,6 +91,7 @@ Supported actions:
 | `documents.clearRecent` | none | null |
 | `documents.remove` | `id` | null |
 | `library.importPdf` | `path`, optional `pageCount` | Validates, atomically copies a PDF into managed storage, and registers it |
+| `library.removeManagedPdf` | `id` | Removes a managed copy and its database records; never deletes an external original |
 | `library.removeManagedPdf` | `id` | Removes only a managed copy; the original source file is never deleted |
 | `library.listDocuments` | optional `query` | Documents marked as in-library |
 | `library.setDocumentMembership` | `id`, `inLibrary` | Updated document |
