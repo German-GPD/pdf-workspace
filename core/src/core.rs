@@ -230,6 +230,56 @@ impl Core {
         }
     }
 
+    /// Removes only a managed-library copy. External source PDFs are never deleted.
+    /// The file is first moved to a private trash staging area; if the database
+    /// transaction fails, the file is moved back to its original location.
+    pub fn remove_managed_pdf(&self, id: &str) -> CoreResult<()> {
+        let document = self.get_document(id)?
+            .ok_or_else(|| CoreError::NotFound(format!("Document '{id}'")))?;
+        let library_root = self.root.join("library").canonicalize()?;
+        let original = Path::new(&document.path);
+        let file_name = original.file_name()
+            .ok_or_else(|| CoreError::InvalidInput("Managed document path has no file name".into()))?;
+        let parent = original.parent()
+            .ok_or_else(|| CoreError::InvalidInput("Managed document path has no parent directory".into()))?
+            .canonicalize()?;
+        if !parent.starts_with(&library_root) {
+            return Err(CoreError::InvalidInput("Only files inside the managed library can be deleted by this operation".into()));
+        }
+
+        let candidate = parent.join(file_name);
+        let staged = if candidate.exists() {
+            let canonical_candidate = candidate.canonicalize()?;
+            if !canonical_candidate.starts_with(&library_root) || !canonical_candidate.is_file() {
+                return Err(CoreError::InvalidInput("Managed library entry is not a regular file inside the library".into()));
+            }
+            let trash_root = self.root.join("cache").join("trash");
+            std::fs::create_dir_all(&trash_root)?;
+            let trash_path = trash_root.join(format!("{}-{}", uuid::Uuid::new_v4(), file_name.to_string_lossy()));
+            std::fs::rename(&canonical_candidate, &trash_path)?;
+            Some((canonical_candidate, trash_path))
+        } else {
+            None
+        };
+
+        let removal = (|| -> CoreResult<()> {
+            let mut db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+            db.transaction(|transaction| documents::remove(transaction, id))
+        })();
+
+        if let Err(error) = removal {
+            if let Some((original_path, trash_path)) = staged {
+                let _ = std::fs::rename(trash_path, original_path);
+            }
+            return Err(error);
+        }
+
+        if let Some((_, trash_path)) = staged {
+            let _ = std::fs::remove_file(trash_path);
+        }
+        Ok(())
+    }
+
     pub fn register_document(
         &self, path: &str, file_name: &str, file_size: Option<u64>, page_count: Option<u32>,
     ) -> CoreResult<Document> {
