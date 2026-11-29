@@ -157,19 +157,17 @@ app/
 ## 8. Data and storage direction
 
 ### Current
-- Recent documents, library entries, and annotation records are stored in localStorage.
-- PDF files remain in their source locations when opened.
-- Desktop file access is performed through Tauri filesystem APIs.
-- The current implementation does not include SQLite.
+- Structured records for documents, recent history, library membership, collections, annotations, bookmarks, and settings are stored in SQLite by Rust Core.
+- The legacy localStorage snapshot is imported transactionally at desktop startup; the original localStorage values remain untouched.
+- The desktop UI now reads recent history and library membership from the Rust Core API and writes new history, library membership, and annotation changes to SQLite.
+- PDF files remain in their source locations when opened; adding a file to the library copies it into the app-owned `library/` directory.
+- Desktop file access and PDF rendering still use Tauri filesystem APIs and PDF.js/PDF-lib.
 
 ### Planned
-- Evaluate SQLite for structured metadata such as document records, recent history, bookmarks, notes, settings, and collections.
-- Keep PDF bytes separate from metadata.
-- Define a versioned schema and safe migrations before adopting a database.
-- Define backups and recovery for user-created data.
-- Allow a user-selected data location only after path handling and migration behavior are specified.
-
-No database migration should be introduced until the current data model and migration requirements have been documented.
+- Add document fingerprinting and robust duplicate/move detection beyond explicit path relocation.
+- Complete backup restore, retention, and recovery workflows.
+- Add user-selected data locations only after path handling and migration behavior are specified.
+- Keep PDF bytes separate from structured metadata unless a managed-storage feature is explicitly approved.
 
 ## 9. Monic Control Bar
 
