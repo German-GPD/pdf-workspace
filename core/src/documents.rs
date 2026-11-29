@@ -73,7 +73,7 @@ pub fn list(connection: &Connection, query: Option<&str>, favorites_only: bool) 
            AND (?2 = 0 OR is_favorite = 1)
          ORDER BY is_favorite DESC, COALESCE(last_opened_at, added_at) DESC"
     )?;
-    let rows = statement.query_map(params![query, i64::from(favorites_only)], map_document)?;
+    let rows = statement.query_map(params![query, if favorites_only { 1_i64 } else { 0_i64 }], map_document)?;
     rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
 }
 
@@ -139,7 +139,7 @@ pub fn list_recent(connection: &Connection, limit: u32) -> CoreResult<Vec<Recent
 pub fn set_favorite(connection: &Connection, id: &str, favorite: bool) -> CoreResult<Document> {
     let changed = connection.execute(
         "UPDATE documents SET is_favorite = ?2 WHERE id = ?1",
-        params![id, i64::from(favorite)],
+        params![id, if favorite { 1_i64 } else { 0_i64 }],
     )?;
     if changed == 0 {
         return Err(CoreError::NotFound(format!("Document '{id}'")));
