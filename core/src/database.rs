@@ -215,13 +215,14 @@ impl Database {
         }
 
         let final_version: i64 = self.connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        let (migration_count, maximum_version): (i64, Option<i64>) = self.connection.query_row(
-            "SELECT COUNT(*), MAX(version) FROM schema_migrations",
+        let (migration_count, minimum_version, maximum_version): (i64, Option<i64>, Option<i64>) = self.connection.query_row(
+            "SELECT COUNT(*), MIN(version), MAX(version) FROM schema_migrations",
             [],
-            |row| Ok((row.get(0)?, row.get(1)?)),
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )?;
         if final_version != CURRENT_SCHEMA_VERSION
             || migration_count != CURRENT_SCHEMA_VERSION
+            || minimum_version != Some(1)
             || maximum_version != Some(final_version)
         {
             return Err(CoreError::InvalidInput(
