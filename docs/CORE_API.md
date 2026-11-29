@@ -8,7 +8,7 @@ The Rust core is the owner of workspace persistence and document-domain records.
 
 - `core/src/core.rs` — public `Core` facade.
 - `core/src/database.rs` — SQLite connection, schema migrations, integrity checks, and backups.
-- `core/src/documents.rs` — document records, recent history, favorites, and library membership.
+- `core/src/documents.rs` — document records, recent history, favorites, library membership, and fingerprint lookup.
 - `core/src/library.rs` — collections and document membership.
 - `core/src/annotations.rs` — annotations and bookmarks.
 - `core/src/notes.rs` — page-linked notes.
@@ -28,7 +28,7 @@ The host supplies the application's private data directory. The core creates onl
 | `backups/` | Database snapshots created by the core |
 | `cache/` | Reserved for disposable cache data |
 
-The database path is `database/pdf-workspace.sqlite3`.
+The database path is `database/pdf-workspace.sqlite3`. The current schema version is 5.
 
 ## SQLite schema
 
@@ -40,6 +40,7 @@ Migrations are transactional and tracked using both `PRAGMA user_version` and `s
 | 2 | Query indexes for recents, bookmarks, annotations, and collection membership |
 | 3 | Explicit library membership on document records and a library listing index |
 | 4 | First-class page-linked notes and a document/page index |
+| 5 | SHA-256 document fingerprints and an index for duplicate lookup |
 
 SQLite is opened with foreign keys enabled, a five-second busy timeout, WAL journaling, and NORMAL synchronous mode. Deleting a document cascades to its recent record, collection memberships, bookmarks, and annotations.
 
@@ -83,6 +84,8 @@ Supported actions:
 | `documents.register` | `path`, `fileName`, optional `fileSize`, `pageCount` | Document |
 | `documents.get` | `id` | Document or null |
 | `documents.checkAvailability` | none | Reports missing and available registered file paths |
+| `documents.fingerprint` | `id` | Calculates and persists a streaming SHA-256 fingerprint |
+| `documents.findDuplicates` | `id` | Finds other registered documents with identical contents |
 | `documents.list` | optional `query`, `favoritesOnly` | All registered documents |
 | `documents.open` | `id`, optional `page`, `zoom` | Updated recent-document record |
 | `documents.recent` | optional `limit` | Recent documents |
