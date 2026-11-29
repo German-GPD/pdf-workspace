@@ -22,6 +22,10 @@ pub fn set(connection: &Connection, key: &str, value: &serde_json::Value) -> Cor
 }
 
 pub fn get(connection: &Connection, key: &str) -> CoreResult<Option<Setting>> {
+    let key = key.trim();
+    if key.is_empty() || key.len() > 120 {
+        return Err(CoreError::InvalidInput("Setting key must contain 1 to 120 bytes".into()));
+    }
     let row: Option<(String, i64)> = connection.query_row(
         "SELECT value_json, updated_at FROM settings WHERE key = ?1",
         [key],
@@ -50,6 +54,10 @@ pub fn list(connection: &Connection) -> CoreResult<Vec<Setting>> {
 }
 
 pub fn remove(connection: &Connection, key: &str) -> CoreResult<()> {
+    let key = key.trim();
+    if key.is_empty() || key.len() > 120 {
+        return Err(CoreError::InvalidInput("Setting key must contain 1 to 120 bytes".into()));
+    }
     let changed = connection.execute("DELETE FROM settings WHERE key = ?1", [key])?;
     if changed == 0 {
         return Err(CoreError::NotFound(format!("Setting '{key}'")));
