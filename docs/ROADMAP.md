@@ -44,7 +44,7 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 - [x] Expose an initial C ABI for future native-host integration and document string ownership.
 - [x] Define app-owned local storage areas for library, annotations, backups, and cache.
 - [x] Initialize the Rust workspace storage from the desktop startup flow.
-- [x] Establish a standalone Rust core crate with domain modules and a shared JSON dispatcher.
+- [x] Add domain modules and a shared JSON dispatcher to the standalone Rust core.
 - [ ] Map the current `main.ts` responsibilities and identify safe module boundaries.
 - [ ] Separate PDF loading/rendering/navigation/search.
 - [ ] Separate annotation state, drawing, persistence, and export.
@@ -60,13 +60,13 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 ## Stage 3 — Persistence and document model
 
 - [x] Add stable generated document IDs and an explicit path-relocation operation.
-- [ ] Specify stronger identity behavior for moved/renamed files and duplicate files.
+- [x] Validate document relocation against an existing PDF and store its canonical path.
+- [ ] Add content fingerprinting for duplicate-file detection.
 - [x] Adopt SQLite through rusqlite for structured local metadata.
 - [x] Define schema and transactional migrations (versions 1–4), including first-class notes.
 - [x] Add database integrity checks, consistent snapshots, guarded restore, and bounded backup retention.
 - [x] Implement the first atomic, idempotent import from existing localStorage data.
-- [x] Add guarded backup restore with an automatic pre-restore safety snapshot.
-- [x] Add bounded backup retention cleanup.
+- [x] Author regression tests for persistence, migration, backup/restore, managed PDF import, relocation, and JSON dispatch (not yet run).
 - [x] Add validated PDF import into managed storage and safe managed-copy deletion without touching original files.
 - [x] Switch desktop history, library, annotations, and theme persistence to the Rust API; retain localStorage for browser fallback and one-time import.
 - [ ] Owner review and acceptance.
