@@ -1,6 +1,6 @@
 use tauri::{AppHandle, Manager};
 
-use crate::core::workspace::{self, WorkspaceInfo};
+use pdf_workspace_core::workspace::{self, WorkspaceInfo};
 
 fn app_data_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
     app.path()
