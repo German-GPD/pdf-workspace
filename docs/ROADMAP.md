@@ -62,8 +62,8 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 - [x] Add stable generated document IDs and an explicit path-relocation operation.
 - [ ] Specify stronger identity behavior for moved/renamed files and duplicate files.
 - [x] Adopt SQLite through rusqlite for structured local metadata.
-- [x] Define schema and transactional migrations (versions 1–3).
-- [x] Add database integrity checks and consistent snapshot creation.
+- [x] Define schema and transactional migrations (versions 1–4), including first-class notes.
+- [x] Add database integrity checks, consistent snapshots, guarded restore, and bounded backup retention.
 - [x] Implement the first atomic, idempotent import from existing localStorage data.
 - [x] Add guarded backup restore with an automatic pre-restore safety snapshot.
 - [x] Add bounded backup retention cleanup.
