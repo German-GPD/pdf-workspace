@@ -42,6 +42,7 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 - [x] Establish a framework-independent Rust workspace module.
 - [x] Add a thin Tauri command adapter and register workspace commands.
 - [x] Define app-owned local storage areas for library, annotations, backups, and cache.
+- [x] Initialize the Rust workspace storage from the desktop startup flow.
 - [ ] Map the current `main.ts` responsibilities and identify safe module boundaries.
 - [ ] Separate PDF loading/rendering/navigation/search.
 - [ ] Separate annotation state, drawing, persistence, and export.
