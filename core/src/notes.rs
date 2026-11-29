@@ -98,6 +98,9 @@ pub fn get(connection: &Connection, id: &str) -> CoreResult<Option<Note>> {
 }
 
 pub fn list(connection: &Connection, document_id: &str) -> CoreResult<Vec<Note>> {
+    if crate::documents::get(connection, document_id)?.is_none() {
+        return Err(CoreError::NotFound(format!("Document '{document_id}'")));
+    }
     let mut statement = connection.prepare(
         "SELECT id, document_id, page, title, content, created_at, updated_at
          FROM notes WHERE document_id = ?1 ORDER BY page, updated_at DESC"
