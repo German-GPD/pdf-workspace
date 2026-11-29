@@ -101,7 +101,6 @@ Supported actions:
 | `annotations.save` | `documentId`, `page`, `kind`, `payload` | Annotation |
 | `annotations.list` | `documentId`, optional `page` | Annotations |
 | `annotations.replace` | `documentId`, `items` | Atomically replaces a document's annotation set |
-| `annotations.replace` | `documentId`, `items` | Atomically replaces a document's annotation set |
 | `annotations.delete` | `id` | null |
 | `bookmarks.add` | `documentId`, `page`, `label` | Bookmark |
 | `bookmarks.list` | `documentId` | Bookmarks |
