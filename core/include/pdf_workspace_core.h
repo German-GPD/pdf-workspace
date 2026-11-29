@@ -35,6 +35,25 @@ PW_CORE_API char *pdf_workspace_core_version(void);
  */
 PW_CORE_API char *pdf_workspace_core_initialize_workspace_json(const char *root_utf8);
 
+/*
+ * Executes a core operation using a JSON request and returns a JSON response.
+ *
+ * Request envelope:
+ *   {"action":"documents.list","payload":{"query":"report"}}
+ *
+ * Response envelope:
+ *   {"ok":true,"data":...}
+ *   {"ok":false,"error":"..."}
+ *
+ * The root and request_json arguments must be NUL-terminated UTF-8 strings.
+ * The returned string must be released with pdf_workspace_core_string_free.
+ *
+ * Supported action groups:
+ * workspace.*, database.*, documents.*, library.*, annotations.*,
+ * bookmarks.*, settings.*. See docs/CORE_API.md for the full contract.
+ */
+PW_CORE_API char *pdf_workspace_core_execute_json(const char *root_utf8, const char *request_json);
+
 /* Releases a string returned by any PDF Workspace Core C ABI function. */
 PW_CORE_API void pdf_workspace_core_string_free(char *value);
 
