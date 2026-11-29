@@ -30,6 +30,11 @@ PDF Workspace is a Windows-first, local-first desktop application for reading an
 
 ```text
 pdf-workspace/
+├── core/                         # Standalone Rust core crate
+│   ├── Cargo.toml
+│   └── src/
+│       ├── lib.rs                 # Rust API and C ABI boundary
+│       └── workspace.rs           # Workspace metadata and initialization
 ├── app/
 │   ├── index.html
 │   ├── package.json
@@ -44,9 +49,7 @@ pdf-workspace/
 │       ├── capabilities/
 │       ├── icons/
 │       └── src/
-│           ├── commands/        # Tauri command adapters
-│           │   └── workspace.rs
-│           ├── core/            # Framework-independent Rust logic
+│           ├── commands/        # Tauri adapter / IPC commands
 │           │   └── workspace.rs
 │           ├── lib.rs           # Tauri builder and command registration
 │           └── main.rs          # Desktop entry point
