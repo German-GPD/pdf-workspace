@@ -66,7 +66,7 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 - [x] Define schema and transactional migrations (versions 1–5), including first-class notes and content fingerprints.
 - [x] Add database integrity checks, consistent snapshots, guarded restore, and bounded backup retention.
 - [x] Implement the first atomic, idempotent import from existing localStorage data.
-- [x] Author regression tests for persistence, migration-history validation, backup/restore, managed PDF import, relocation, fingerprint duplicate detection, and JSON dispatch (not yet run).
+- [x] Author regression tests for persistence, migration-history validation, backup/restore, managed PDF import, relocation, fingerprint duplicate detection, literal wildcard search, and JSON dispatch (not yet run).
 - [x] Add validated PDF import into managed storage, SHA-256 deduplication, and safe managed-copy deletion without touching original files.
 - [x] Recover interrupted managed-file deletion after an application crash without overwriting conflicting files.
 - [x] Verify backup schema history and foreign-key integrity before restore.
