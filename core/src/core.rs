@@ -589,7 +589,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("pdf-workspace-import-{}", Uuid::new_v4()));
         std::fs::create_dir_all(&root).unwrap();
         let source = root.join("source.pdf");
-        std::fs::write(&source, b"%PDF-1.7\\n% test fixture").unwrap();
+        std::fs::write(&source, b"%PDF-1.7\n% test fixture").unwrap();
         let workspace = root.join("workspace");
         let core = Core::open(&workspace).unwrap();
 
