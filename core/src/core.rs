@@ -154,3 +154,72 @@ impl Core {
         settings::remove(db.connection(), key)
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::Core;
+    use serde_json::json;
+    use uuid::Uuid;
+
+    #[test]
+    fn core_persists_documents_library_annotations_bookmarks_and_settings() {
+        let root = std::env::temp_dir().join(format!("pdf-workspace-core-{}", Uuid::new_v4()));
+        let core = Core::open(&root).expect("core should initialize");
+        let info = core.workspace_info().expect("workspace info should be available");
+        assert_eq!(info.schema_version, 2);
+        assert!(info.database_path.ends_with("pdf-workspace.sqlite3"));
+
+        let document = core.register_document(
+            "C:/Documents/sample.pdf",
+            "sample.pdf",
+            Some(2048),
+            Some(12),
+        ).expect("document should register");
+        core.mark_document_opened(&document.id, 3, 1.25)
+            .expect("document should be marked as opened");
+        assert_eq!(core.list_recent_documents(10).unwrap().len(), 1);
+
+        let collection = core.create_collection("Study", Some("School documents"))
+            .expect("collection should be created");
+        core.add_document_to_collection(&collection.id, &document.id)
+            .expect("document should be added to collection");
+        assert_eq!(core.list_collections().unwrap()[0].document_count, 1);
+
+        core.save_annotation(&document.id, 2, "pen", &json!({"points":[[0.1,0.2]]}))
+            .expect("annotation should be saved");
+        assert_eq!(core.list_annotations(&document.id, None).unwrap().len(), 1);
+
+        core.add_bookmark(&document.id, 4, "Important page")
+            .expect("bookmark should be created");
+        assert_eq!(core.list_bookmarks(&document.id).unwrap().len(), 1);
+
+        core.set_setting("appearance.theme", &json!("dark"))
+            .expect("setting should be saved");
+        assert_eq!(
+            core.get_setting("appearance.theme").unwrap().unwrap().value,
+            json!("dark")
+        );
+        assert_eq!(core.integrity_check().unwrap(), "ok");
+
+        drop(core);
+        std::fs::remove_dir_all(root).expect("test workspace should be removable");
+    }
+
+    #[test]
+    fn document_delete_cascades_to_dependent_records() {
+        let root = std::env::temp_dir().join(format!("pdf-workspace-core-{}", Uuid::new_v4()));
+        let core = Core::open(&root).expect("core should initialize");
+        let document = core.register_document("sample.pdf", "sample.pdf", None, None).unwrap();
+        core.mark_document_opened(&document.id, 1, 1.0).unwrap();
+        core.add_bookmark(&document.id, 1, "Start").unwrap();
+        core.remove_document(&document.id).unwrap();
+
+        assert!(core.get_document(&document.id).unwrap().is_none());
+        assert!(core.list_recent_documents(10).unwrap().is_empty());
+        assert!(core.list_bookmarks(&document.id).unwrap().is_empty());
+
+        drop(core);
+        std::fs::remove_dir_all(root).expect("test workspace should be removable");
+    }
+}
