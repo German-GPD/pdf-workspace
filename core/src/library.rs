@@ -57,6 +57,58 @@ pub fn list_collections(connection: &Connection) -> CoreResult<Vec<Collection>> 
     rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
 }
 
+pub fn update_collection(
+    connection: &Connection,
+    id: &str,
+    name: &str,
+    description: Option<&str>,
+) -> CoreResult<Collection> {
+    let name = name.trim();
+    if name.is_empty() || name.chars().count() > 80 {
+        return Err(CoreError::InvalidInput("Collection name must contain 1 to 80 characters".into()));
+    }
+    let changed = connection.execute(
+        "UPDATE collections SET name = ?2, description = ?3, updated_at = ?4 WHERE id = ?1",
+        params![id, name, description.map(str::trim).filter(|value| !value.is_empty()), crate::now_unix()],
+    )?;
+    if changed == 0 {
+        return Err(CoreError::NotFound(format!("Collection '{id}'")));
+    }
+    get_collection(connection, id)?.ok_or_else(|| CoreError::NotFound(format!("Collection '{id}'")))
+}
+
+pub fn list_collection_documents(connection: &Connection, collection_id: &str) -> CoreResult<Vec<crate::models::Document>> {
+    let exists: bool = connection.query_row(
+        "SELECT EXISTS(SELECT 1 FROM collections WHERE id = ?1)",
+        [collection_id],
+        |row| row.get(0),
+    )?;
+    if !exists {
+        return Err(CoreError::NotFound(format!("Collection '{collection_id}'")));
+    }
+
+    let mut statement = connection.prepare(
+        "SELECT d.id, d.path, d.file_name, d.file_size, d.page_count, d.added_at,
+                d.last_opened_at, d.is_favorite, d.is_in_library
+         FROM collection_documents cd
+         JOIN documents d ON d.id = cd.document_id
+         WHERE cd.collection_id = ?1
+         ORDER BY cd.added_at DESC"
+    )?;
+    let rows = statement.query_map([collection_id], |row| Ok(crate::models::Document {
+        id: row.get(0)?,
+        path: row.get(1)?,
+        file_name: row.get(2)?,
+        file_size: row.get::<_, Option<i64>>(3)?.map(|value| value.max(0) as u64),
+        page_count: row.get::<_, Option<i64>>(4)?.map(|value| value.max(0) as u32),
+        added_at: row.get(5)?,
+        last_opened_at: row.get(6)?,
+        is_favorite: row.get::<_, i64>(7)? != 0,
+        is_in_library: row.get::<_, i64>(8)? != 0,
+    }))?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+}
+
 pub fn add_document(connection: &Connection, collection_id: &str, document_id: &str) -> CoreResult<()> {
     let exists: bool = connection.query_row(
         "SELECT EXISTS(SELECT 1 FROM collections WHERE id = ?1) AND EXISTS(SELECT 1 FROM documents WHERE id = ?2)",
