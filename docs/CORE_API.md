@@ -1,0 +1,181 @@
+# PDF Workspace Core API
+
+**Status:** active implementation; API contract is version 0.1 and is not yet release-frozen.
+
+The Rust core is the owner of workspace persistence and document-domain records. Desktop shells should resolve the application-data directory and call this crate; they must not implement a second copy of the domain rules.
+
+## Crate layout
+
+- `core/src/core.rs` — public `Core` facade.
+- `core/src/database.rs` — SQLite connection, schema migrations, integrity checks, and backups.
+- `core/src/documents.rs` — document records, recent history, favorites, and library membership.
+- `core/src/library.rs` — collections and document membership.
+- `core/src/annotations.rs` — annotations and bookmarks.
+- `core/src/settings.rs` — JSON settings.
+- `core/src/ffi.rs` — JSON action dispatcher and C ABI.
+- `core/include/pdf_workspace_core.h` — native C header.
+
+## Workspace layout
+
+The host supplies the application's private data directory. The core creates only these known subdirectories:
+
+| Directory | Purpose |
+|---|---|
+| `database/` | SQLite database and SQLite-managed journal files |
+| `library/` | Reserved for future managed document storage |
+| `annotations/` | Reserved for annotation exports and attachments |
+| `backups/` | Database snapshots created by the core |
+| `cache/` | Reserved for disposable cache data |
+
+The database path is `database/pdf-workspace.sqlite3`.
+
+## SQLite schema
+
+Migrations are transactional and tracked using both `PRAGMA user_version` and `schema_migrations`. A database newer than the core's supported schema is rejected instead of being silently modified.
+
+| Version | Changes |
+|---|---|
+| 1 | Documents, recent history, collections, collection membership, bookmarks, annotations, and JSON settings |
+| 2 | Query indexes for recents, bookmarks, annotations, and collection membership |
+| 3 | Explicit library membership on document records and a library listing index |
+
+SQLite is opened with foreign keys enabled, a five-second busy timeout, WAL journaling, and NORMAL synchronous mode. Deleting a document cascades to its recent record, collection memberships, bookmarks, and annotations.
+
+## JSON action contract
+
+The native entry point accepts a UTF-8 JSON request:
+
+```json
+{
+  "action": "documents.list",
+  "payload": {
+    "query": "report",
+    "favoritesOnly": false
+  }
+}
+```
+
+Every response is a UTF-8 JSON envelope:
+
+```json
+{ "ok": true, "data": [] }
+```
+
+or
+
+```json
+{ "ok": false, "error": "Readable error description" }
+```
+
+Supported actions:
+
+| Action | Required payload | Result |
+|---|---|---|
+| `workspace.info` | none | Workspace paths and schema version |
+| `database.integrityCheck` | none | SQLite integrity result |
+| `backup.create` | none | New backup path |
+| `backup.verify` | `path` | Integrity result; path must be inside `backups/` |
+| `migration.importLegacy` | `recent`, `library`, `annotations`, optional `theme` | Import report; idempotent |
+| `documents.register` | `path`, `fileName`, optional `fileSize`, `pageCount` | Document |
+| `documents.get` | `id` | Document or null |
+| `documents.list` | optional `query`, `favoritesOnly` | All registered documents |
+| `documents.open` | `id`, optional `page`, `zoom` | Updated recent-document record |
+| `documents.recent` | optional `limit` | Recent documents |
+| `documents.setFavorite` | `id`, `favorite` | Updated document |
+| `documents.relocate` | `id`, `newPath`, `newFileName` | Updated document path |
+| `documents.clearRecent` | none | null |
+| `documents.remove` | `id` | null |
+| `library.listDocuments` | optional `query` | Documents marked as in-library |
+| `library.setDocumentMembership` | `id`, `inLibrary` | Updated document |
+| `library.createCollection` | `name`, optional `description` | Collection |
+| `library.listCollections` | none | Collections and document counts |
+| `library.addDocument` | `collectionId`, `documentId` | null |
+| `library.removeDocument` | `collectionId`, `documentId` | null |
+| `library.deleteCollection` | `id` | null |
+| `annotations.save` | `documentId`, `page`, `kind`, `payload` | Annotation |
+| `annotations.list` | `documentId`, optional `page` | Annotations |
+| `annotations.delete` | `id` | null |
+| `bookmarks.add` | `documentId`, `page`, `label` | Bookmark |
+| `bookmarks.list` | `documentId` | Bookmarks |
+| `bookmarks.delete` | `id` | null |
+| `settings.set` | `key`, `value` | Setting |
+| `settings.get` | `key` | Setting or null |
+| `settings.list` | none | All settings |
+| `settings.remove` | `key` | null |
+
+Action names and JSON field names are case-sensitive. Unknown actions and invalid input return an error envelope.
+
+## C ABI ownership
+
+The shared library exports:
+
+- `pdf_workspace_core_version()`
+- `pdf_workspace_core_initialize_workspace_json(root_utf8)`
+- `pdf_workspace_core_execute_json(root_utf8, request_json)`
+- `pdf_workspace_core_string_free(value)`
+
+All returned `char*` values are allocated by the Rust library. The caller must copy the UTF-8 contents and release every returned pointer exactly once with `pdf_workspace_core_string_free`. Never release them with the C runtime or .NET allocator.
+
+Example C# interop pattern:
+
+```csharp
+using System;
+using System.Runtime.InteropServices;
+
+internal static class PdfWorkspaceNative
+{
+    [DllImport("pdf_workspace_core", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern IntPtr pdf_workspace_core_execute_json(
+        IntPtr rootUtf8,
+        IntPtr requestUtf8);
+
+    [DllImport("pdf_workspace_core", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void pdf_workspace_core_string_free(IntPtr value);
+
+    internal static string Execute(string appDataPath, string requestJson)
+    {
+        IntPtr root = Marshal.StringToCoTaskMemUTF8(appDataPath);
+        IntPtr request = Marshal.StringToCoTaskMemUTF8(requestJson);
+        try
+        {
+            IntPtr result = pdf_workspace_core_execute_json(root, request);
+            if (result == IntPtr.Zero)
+                throw new InvalidOperationException("Rust core returned a null response.");
+
+            try
+            {
+                return Marshal.PtrToStringUTF8(result)
+                    ?? throw new InvalidOperationException("Rust core returned invalid UTF-8.");
+            }
+            finally
+            {
+                pdf_workspace_core_string_free(result);
+            }
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(root);
+            Marshal.FreeCoTaskMem(request);
+        }
+    }
+}
+```
+
+This is an interop example, not a compiled or verified C# host. The native library must be built for the target architecture and placed where the host's native loader can find it.
+
+## Legacy data migration
+
+The current Tauri frontend still uses localStorage for its live UI state. On desktop startup it sends a snapshot of the existing recent list, library list, annotation groups, and theme to `migration.importLegacy`.
+
+The core imports the snapshot in one SQLite transaction and writes a migration marker only after success. Repeated calls return `alreadyImported: true`. The original localStorage values are not deleted or rewritten by this migration.
+
+The first migration preserves document paths, names, recent timestamps, library membership, annotation payloads, and the theme. It does not yet move PDF file bytes into managed storage.
+
+## Current limitations
+
+- PDF parsing, page rendering, text extraction, and annotated-PDF export remain in the TypeScript/PDF.js/PDF-lib frontend.
+- The C ABI currently opens the database for each JSON request. This is intentionally simple but not the final high-throughput native session API.
+- There is no C# host wired to the native library yet.
+- Database backup creation and integrity verification exist; automated restore and backup-retention policies remain future work.
+- The schema and action names are not yet frozen as a stable external compatibility contract.
+- All code and tests require an authorized build/test pass before being considered verified.
