@@ -22,7 +22,7 @@ extern "C" {
 PW_CORE_API char *pdf_workspace_core_version(void);
 
 /*
- * Initializes the core-owned workspace directories beneath root_utf8.
+ * Initializes the workspace directories, opens the SQLite database, and applies pending migrations beneath root_utf8.
  *
  * root_utf8 must be a NUL-terminated UTF-8 path.
  * Returns a UTF-8 JSON string:
