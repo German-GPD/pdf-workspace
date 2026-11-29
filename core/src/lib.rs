@@ -10,6 +10,7 @@ pub mod documents;
 pub mod error;
 pub mod ffi;
 pub mod library;
+pub mod notes;
 pub mod models;
 pub mod settings;
 pub mod workspace;
