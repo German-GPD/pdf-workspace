@@ -313,7 +313,8 @@ impl Core {
             .map(|character| if character.is_control() || ['<', '>', ':', '"', '/', '\\', '|', '?', '*'].contains(&character) { '_' } else { character })
             .collect();
         let stored_name = if safe_name.trim().is_empty() { "document.pdf".to_string() } else { safe_name };
-        let unique_name = format!("{}-{}", uuid::Uuid::new_v4(), stored_name);
+        // Keep the on-disk component short and independent from user-controlled names.
+        let unique_name = format!("{}.pdf", uuid::Uuid::new_v4());
         let library_root = self.root.join("library");
         std::fs::create_dir_all(&library_root)?;
         let destination = library_root.join(unique_name);
