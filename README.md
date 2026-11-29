@@ -102,7 +102,7 @@ Progress is a manual project indicator, not an automated code-coverage or task-c
 | Технология | Статус | Назначение |
 |---|---|---|
 | Tauri 2 + Rust | Реализовано | Текущая desktop-оболочка и системная интеграция |
-| Rust Core | Начальная реализация | Независимый модуль рабочего пространства и API подготовки локального хранилища |
+| Rust Core | Начальная реализация | Отдельная библиотека Rust, workspace API и начальный C ABI для будущего C# host |
 | WebView2 | Windows runtime | Отображение интерфейса приложения в Windows |
 | TypeScript + Vite | Реализовано | Frontend приложения |
 | PDF.js | Реализовано | Отображение PDF и работа с текстовым слоем |
