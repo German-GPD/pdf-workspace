@@ -477,7 +477,8 @@ impl Core {
             return Err(CoreError::InvalidInput("Document fingerprinting requires a PDF file".into()));
         }
         let mut file = std::fs::File::open(path)?;
-        if !file.metadata()?.is_file() {
+        let metadata_before = file.metadata()?;
+        if !metadata_before.is_file() {
             return Err(CoreError::InvalidInput("Document path is not a regular file".into()));
         }
         let mut header = [0_u8; 1024];
@@ -492,6 +493,12 @@ impl Core {
             let count = file.read(&mut buffer)?;
             if count == 0 { break; }
             hasher.update(&buffer[..count]);
+        }
+        let metadata_after = file.metadata()?;
+        if metadata_before.len() != metadata_after.len()
+            || metadata_before.modified().ok() != metadata_after.modified().ok()
+        {
+            return Err(CoreError::InvalidInput("The PDF changed while its fingerprint was being calculated".into()));
         }
         let hash = format!("{:x}", hasher.finalize());
 
