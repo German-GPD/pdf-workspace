@@ -100,19 +100,32 @@ The following functionality is present in the 0.2.0 codebase and is described as
 
 The current data model is lightweight. Recent documents, library entries, and annotations use localStorage; opening and reading desktop files use Tauri filesystem APIs. There is no SQLite dependency in the current package manifests.
 
-## 5. Current boundaries and known architectural debt
+## 5. Initial Rust core foundation
+
+The repository now contains a standalone Rust library crate at `core/`, separate from the current Tauri desktop adapter.
+
+- `core/src/workspace.rs` contains framework-independent workspace metadata and directory initialization.
+- `core/src/lib.rs` exposes the Rust API and a small C ABI for core version retrieval, workspace initialization via JSON, and freeing returned strings.
+- `core/include/pdf_workspace_core.h` documents the C ABI for native callers.
+- The current Tauri application consumes the core through a local Cargo path dependency and a thin adapter in `app/src-tauri/src/commands/workspace.rs`.
+- The desktop frontend invokes workspace initialization at startup. The core creates only its known app-owned directories: `library`, `annotations`, `backups`, and `cache`.
+- The C ABI is intended as a future integration boundary for a C# / WebView2 host. No C# host has been added or connected yet.
+
+This is a foundation, not a complete core. Database storage, document indexing, PDF operations, settings, and update services remain future work.
+
+## 6. Current boundaries and known architectural debt
 
 These are deliberate targets for stabilization and refactoring, not claims that the current MVP already solves them.
 
 1. **Frontend modularity:** application behavior is concentrated in `main.ts`; separate modules are needed for PDF rendering, search, annotations, library/history, settings, and updater behavior.
 2. **Persistence:** localStorage is simple but is not a robust long-term data layer for a growing library. A database choice and migration strategy remain open.
-3. **Rust domain layer:** workspace metadata and initialization now have a first framework-independent module; document, PDF, settings, and update services still need to be designed and separated.
+3. **Rust domain layer:** workspace metadata and initialization now live in a standalone crate; document, PDF, settings, and update services still need to be designed and separated.
 4. **Error handling:** file access, malformed PDFs, export failures, and interrupted operations need systematic handling and recovery.
 5. **Document identity:** path-based local keys need a more resilient strategy for renamed, moved, or duplicated files.
 6. **Testing:** automated and manual coverage must be expanded before any BETA claim.
 7. **Security:** keep Tauri capabilities narrow, validate file operations, and treat imported PDFs as untrusted input.
 
-## 6. Target modular architecture
+## 7. Target modular architecture
 
 The following is a target for upcoming refactoring. Do not create empty modules solely to make the tree look complete; introduce them when functionality is moved and verified.
 
@@ -138,7 +151,7 @@ app/
         └── main.rs
 ```
 
-## 7. Data and storage direction
+## 8. Data and storage direction
 
 ### Current
 - Recent documents, library entries, and annotation records are stored in localStorage.
@@ -155,7 +168,7 @@ app/
 
 No database migration should be introduced until the current data model and migration requirements have been documented.
 
-## 8. Monic Control Bar
+## 9. Monic Control Bar
 
 **Status: planned; not implemented as the full configurable toolbar.**
 
@@ -170,7 +183,7 @@ The intended reusable toolbar should support:
 
 The toolbar must adapt to available width without obscuring document content. Custom title-bar work must preserve standard Windows drag, resize, snap, minimize, maximize/restore, and close behavior.
 
-## 9. Website boundary
+## 10. Website boundary
 
 - `web/` is the current static website project referenced by the README.
 - `website/` is a separate scaffold and is not the active website implementation.
@@ -180,7 +193,7 @@ The toolbar must adapt to available width without obscuring document content. Cu
 
 The future application UI redesign is a separate project stage. The current frontend remains TypeScript + CSS + Vite; adopting Vue or another framework requires an explicit architecture decision before implementation.
 
-## 10. Security and reliability principles
+## 11. Security and reliability principles
 
 - Use narrowly scoped Tauri capabilities and plugin permissions.
 - Keep privileged filesystem operations behind the Tauri boundary.
@@ -191,7 +204,7 @@ The future application UI redesign is a separate project stage. The current fron
 - Make persistence and recovery behavior explicit.
 - Do not claim compatibility or reliability that has not been tested.
 
-## 11. Open decisions
+## 12. Open decisions
 
 - Whether and when to adopt Vue for the frontend.
 - Frontend module boundaries and state-management approach.
