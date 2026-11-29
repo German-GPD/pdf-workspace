@@ -395,8 +395,8 @@ mod tests {
     #[test]
     fn integrity_check_reports_foreign_key_violations() {
         let database = Database::in_memory().unwrap();
-        database.connection.pragma_update(None, "foreign_keys", "OFF").unwrap();
-        database.connection.execute(
+        database.connection().pragma_update(None, "foreign_keys", "OFF").unwrap();
+        database.connection().execute(
             "INSERT INTO collection_documents(collection_id, document_id, added_at)
              VALUES ('missing-collection', 'missing-document', 1)",
             [],
