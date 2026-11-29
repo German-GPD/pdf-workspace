@@ -11,6 +11,7 @@ pub struct Document {
     pub added_at: i64,
     pub last_opened_at: Option<i64>,
     pub is_favorite: bool,
+    pub is_in_library: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
