@@ -205,6 +205,32 @@ impl Core {
         Ok(destination.to_string_lossy().into_owned())
     }
 
+    pub fn restore_backup(&self, path: &str) -> CoreResult<String> {
+        let backup_root = self.root.join("backups").canonicalize()?;
+        let candidate = Path::new(path).canonicalize()?;
+        if !candidate.starts_with(&backup_root) {
+            return Err(CoreError::InvalidInput("Backup must be located inside the workspace backups directory".into()));
+        }
+
+        let mut db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        let safety_name = format!("pre-restore-{}-{}.sqlite3", crate::now_unix(), uuid::Uuid::new_v4());
+        let safety_path = self.root.join("backups").join(safety_name);
+        db.backup_to(&safety_path)?;
+
+        if let Err(restore_error) = db.restore_from(&candidate) {
+            let rollback_result = db.restore_from(&safety_path);
+            if let Err(rollback_error) = rollback_result {
+                return Err(CoreError::InvalidInput(format!(
+                    "Restore failed ({restore_error}); automatic rollback also failed ({rollback_error}). Safety backup: {}",
+                    safety_path.to_string_lossy()
+                )));
+            }
+            return Err(restore_error);
+        }
+
+        Ok(safety_path.to_string_lossy().into_owned())
+    }
+
     pub fn verify_backup(&self, path: &str) -> CoreResult<String> {
         let backup_root = self.root.join("backups").canonicalize()?;
         let candidate = Path::new(path).canonicalize()?;
