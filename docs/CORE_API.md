@@ -12,7 +12,7 @@ The Rust core is the owner of workspace persistence and document-domain records.
 - `core/src/library.rs` — collections and document membership.
 - `core/src/annotations.rs` — annotations and bookmarks.
 - `core/src/settings.rs` — JSON settings.
-- `core/src/ffi.rs` — JSON action dispatcher and C ABI.
+- `core/src/ffi.rs` — JSON action dispatcher, one-shot C ABI, and reusable native handles.
 - `core/include/pdf_workspace_core.h` — native C header.
 
 ## Workspace layout
@@ -84,7 +84,11 @@ Supported actions:
 | `documents.setFavorite` | `id`, `favorite` | Updated document |
 | `documents.relocate` | `id`, `newPath`, `newFileName` | Updated document path |
 | `documents.clearRecent` | none | null |
+| `documents.relocate` | `id`, `newPath`, `newFileName` | Updated document path |
+| `documents.clearRecent` | none | null |
 | `documents.remove` | `id` | null |
+| `library.listDocuments` | optional `query` | Documents marked as in-library |
+| `library.setDocumentMembership` | `id`, `inLibrary` | Updated document |
 | `library.listDocuments` | optional `query` | Documents marked as in-library |
 | `library.setDocumentMembership` | `id`, `inLibrary` | Updated document |
 | `library.createCollection` | `name`, optional `description` | Collection |
@@ -94,6 +98,7 @@ Supported actions:
 | `library.deleteCollection` | `id` | null |
 | `annotations.save` | `documentId`, `page`, `kind`, `payload` | Annotation |
 | `annotations.list` | `documentId`, optional `page` | Annotations |
+| `annotations.replace` | `documentId`, `items` | Atomically replaces a document's annotation set |
 | `annotations.delete` | `id` | null |
 | `bookmarks.add` | `documentId`, `page`, `label` | Bookmark |
 | `bookmarks.list` | `documentId` | Bookmarks |
@@ -111,7 +116,10 @@ The shared library exports:
 
 - `pdf_workspace_core_version()`
 - `pdf_workspace_core_initialize_workspace_json(root_utf8)`
-- `pdf_workspace_core_execute_json(root_utf8, request_json)`
+- `pdf_workspace_core_execute_json(root_utf8, request_json)` — one-shot convenience call
+- `pdf_workspace_core_create(root_utf8, out_handle)` — creates a reusable core instance
+- `pdf_workspace_core_execute_handle_json(handle, request_json)` — executes against that instance
+- `pdf_workspace_core_destroy(handle)` — closes the instance
 - `pdf_workspace_core_string_free(value)`
 
 All returned `char*` values are allocated by the Rust library. The caller must copy the UTF-8 contents and release every returned pointer exactly once with `pdf_workspace_core_string_free`. Never release them with the C runtime or .NET allocator.
@@ -161,7 +169,7 @@ internal static class PdfWorkspaceNative
 }
 ```
 
-This is an interop example, not a compiled or verified C# host. The native library must be built for the target architecture and placed where the host's native loader can find it.
+The one-shot example above reopens SQLite for each request. A native desktop host should prefer the reusable handle API so the core keeps one database connection for the host's lifetime. Every returned JSON string still belongs to the core and must be released with the matching native free function. This is an interop example, not a compiled or verified C# host. The native library must be built for the target architecture and placed where the host's native loader can find it.
 
 ## Legacy data migration
 
@@ -174,7 +182,7 @@ The first migration preserves document paths, names, recent timestamps, library 
 ## Current limitations
 
 - PDF parsing, page rendering, text extraction, and annotated-PDF export remain in the TypeScript/PDF.js/PDF-lib frontend.
-- The C ABI currently opens the database for each JSON request. This is intentionally simple but not the final high-throughput native session API.
+- A reusable C ABI handle is implemented for native hosts; the convenience one-shot JSON call still opens the database for each request.
 - There is no C# host wired to the native library yet.
 - Database backup creation and integrity verification exist; automated restore and backup-retention policies remain future work.
 - The schema and action names are not yet frozen as a stable external compatibility contract.
