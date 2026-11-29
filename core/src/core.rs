@@ -443,6 +443,11 @@ impl Core {
         documents::mark_opened(db.connection(), id, page, zoom)
     }
 
+    pub fn update_reading_position(&self, id: &str, page: u32, zoom: f64) -> CoreResult<RecentDocument> {
+        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        documents::update_position(db.connection(), id, page, zoom)
+    }
+
     pub fn list_recent_documents(&self, limit: u32) -> CoreResult<Vec<RecentDocument>> {
         let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
         documents::list_recent(db.connection(), limit)
