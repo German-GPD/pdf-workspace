@@ -138,7 +138,7 @@ These are deliberate targets for stabilization and refactoring, not claims that 
 2. **Persistence verification:** desktop persistence now uses the Rust API; the cutover and legacy migration still need an authorized runtime verification pass. Browser fallback intentionally remains localStorage.
 3. **Rust domain layer:** documents, library, annotations, bookmarks, settings, and workspace services exist. PDF processing, updater integration, file watching, and broader recovery workflows remain outside the core.
 4. **Error handling:** file access, malformed PDFs, export failures, and interrupted operations need systematic handling and recovery.
-5. **Document identity:** path-based local keys need a more resilient strategy for renamed, moved, or duplicated files.
+5. **Document identity:** generated document IDs survive path relocation; content fingerprinting for duplicate-file detection remains future work.
 6. **Testing:** automated and manual coverage must be expanded before any BETA claim.
 7. **Security:** keep Tauri capabilities narrow, validate file operations, and treat imported PDFs as untrusted input.
 
@@ -178,7 +178,7 @@ app/
 - Desktop file access and PDF rendering still use Tauri filesystem APIs and PDF.js/PDF-lib.
 
 ### Planned
-- Add document fingerprinting and robust duplicate/move detection beyond explicit path relocation.
+- Add document fingerprinting and robust duplicate/move detection beyond explicit validated canonical-path relocation.
 - Verify backup restore, retention, and recovery workflows on supported Windows environments.
 - Add user-selected data locations only after path handling and migration behavior are specified.
 - Keep PDF bytes separate from structured metadata unless a managed-storage feature is explicitly approved.
@@ -224,7 +224,7 @@ The future application UI redesign is a separate project stage. The current fron
 - Whether and when to adopt Vue for the frontend.
 - Frontend module boundaries and state-management approach.
 - Ongoing SQLite schema evolution and migration compatibility.
-- Robust document identity for moved or renamed files.
+- Content fingerprinting for duplicate-file detection.
 - Annotation undo/redo and crash-recovery model.
 - Multi-document experience: tabs, split view, or both.
 - Final Monic Control Bar interaction model.
