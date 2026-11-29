@@ -135,6 +135,22 @@ impl Core {
                 });
             }
 
+            if !data.is_object()
+                || !["recent", "library", "annotations", "theme"].iter().any(|key| data.get(*key).is_some())
+            {
+                return Err(CoreError::InvalidInput(
+                    "Legacy import requires a snapshot object with recent, library, annotations, or theme data".into(),
+                ));
+            }
+            for key in ["recent", "library", "annotations"] {
+                if data.get(key).is_some_and(|value| !value.is_null() && !value.is_array()) {
+                    return Err(CoreError::InvalidInput(format!("Legacy field '{key}' must be an array")));
+                }
+            }
+            if data.get("theme").is_some_and(|value| !value.is_null() && !value.is_string()) {
+                return Err(CoreError::InvalidInput("Legacy field 'theme' must be a string or null".into()));
+            }
+
             let mut report = LegacyImportReport {
                 already_imported: false,
                 recent_documents: 0,
@@ -1030,6 +1046,7 @@ mod tests {
             "theme":"dark"
         });
 
+        assert!(core.import_legacy_data(&json!({})).is_err(), "empty snapshots must not consume the one-time migration marker");
         let first = core.import_legacy_data(&legacy).expect("legacy data should import");
         assert_eq!(first.recent_documents, 1);
         assert_eq!(first.library_documents, 2);
