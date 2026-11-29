@@ -58,6 +58,7 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
 
     let result = match action.as_str() {
         "workspace.info" => to_json(core.workspace_info().map_err(|e| e.to_string())?),
+        "migration.importLegacy" => to_json(core.import_legacy_data(&payload).map_err(|e| e.to_string())?),
         "database.integrityCheck" => to_json(core.integrity_check().map_err(|e| e.to_string())?),
         "backup.create" => to_json(core.create_backup().map_err(|e| e.to_string())?),
         "backup.verify" => to_json(core.verify_backup(&string(&payload, "path")?).map_err(|e| e.to_string())?),
