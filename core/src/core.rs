@@ -314,7 +314,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("pdf-workspace-core-{}", Uuid::new_v4()));
         let core = Core::open(&root).expect("core should initialize");
         let info = core.workspace_info().expect("workspace info should be available");
-        assert_eq!(info.schema_version, 2);
+        assert_eq!(info.schema_version, 3);
         assert!(info.database_path.ends_with("pdf-workspace.sqlite3"));
 
         let document = core.register_document(
