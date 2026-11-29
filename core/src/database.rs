@@ -322,6 +322,12 @@ impl Database {
         self.connection.pragma_update(None, "journal_mode", "WAL")?;
         self.connection.pragma_update(None, "synchronous", "NORMAL")?;
         self.migrate()?;
+        let integrity = self.integrity_check()?;
+        if integrity != "ok" {
+            return Err(CoreError::InvalidInput(format!(
+                "Restored database failed post-migration integrity check: {integrity}"
+            )));
+        }
         Ok(())
     }
 
