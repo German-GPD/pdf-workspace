@@ -748,6 +748,7 @@ impl Core {
 #[cfg(test)]
 mod tests {
     use super::Core;
+    use std::path::Path;
     use serde_json::json;
     use uuid::Uuid;
 
