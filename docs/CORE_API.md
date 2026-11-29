@@ -38,6 +38,7 @@ Migrations are transactional and tracked using both `PRAGMA user_version` and `s
 | 1 | Documents, recent history, collections, collection membership, bookmarks, annotations, and JSON settings |
 | 2 | Query indexes for recents, bookmarks, annotations, and collection membership |
 | 3 | Explicit library membership on document records and a library listing index |
+| 4 | First-class page-linked notes and a document/page index |
 
 SQLite is opened with foreign keys enabled, a five-second busy timeout, WAL journaling, and NORMAL synchronous mode. Deleting a document cascades to its recent record, collection memberships, bookmarks, and annotations.
 
@@ -105,6 +106,10 @@ Supported actions:
 | `bookmarks.add` | `documentId`, `page`, `label` | Bookmark |
 | `bookmarks.list` | `documentId` | Bookmarks |
 | `bookmarks.delete` | `id` | null |
+| `notes.create` | `documentId`, `page`, `title`, `content` | Note |
+| `notes.update` | `id`, `page`, `title`, `content` | Updated note |
+| `notes.list` | `documentId` | Notes |
+| `notes.delete` | `id` | null |
 | `settings.set` | `key`, `value` | Setting |
 | `settings.get` | `key` | Setting or null |
 | `settings.list` | none | All settings |
@@ -179,11 +184,11 @@ The current Tauri frontend still uses localStorage for its live UI state. On des
 
 The core imports the snapshot in one SQLite transaction and writes a migration marker only after success. Repeated calls return `alreadyImported: true`. The original localStorage values are not deleted or rewritten by this migration.
 
-The first migration preserves document paths, names, recent timestamps, library membership, annotation payloads, and the theme. It does not yet move PDF file bytes into managed storage.
+The first import preserves document paths, names, recent timestamps, library membership, annotation payloads, and the theme. It does not import notes or bookmarks because the previous MVP did not store those records. It does not yet move PDF file bytes into managed storage.
 
 ## Current limitations
 
-- PDF parsing, page rendering, text extraction, and annotated-PDF export remain in the TypeScript/PDF.js/PDF-lib frontend.
+- PDF parsing, page rendering, text extraction, and annotated-PDF export remain in the TypeScript/PDF.js/PDF-lib frontend. The core stores structured annotations, bookmarks, and notes but does not parse PDF page content.
 - A reusable C ABI handle is implemented for native hosts; the convenience one-shot JSON call still opens the database for each request.
 - There is no C# host wired to the native library yet.
 - Database backup creation, integrity verification, guarded restore with a pre-restore safety snapshot, and bounded retention cleanup are implemented in code; they still require authorized verification.
