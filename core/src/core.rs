@@ -605,8 +605,21 @@ impl Core {
         documents::set_favorite(db.connection(), id, favorite)
     }
 
+    /// Removes only an external document record. Managed library files must use
+    /// remove_managed_pdf so their file and database record stay in sync.
     pub fn remove_document(&self, id: &str) -> CoreResult<()> {
+        let _file_operation = self.file_operations.lock().map_err(|_| CoreError::LockPoisoned)?;
         let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        let document = documents::get(db.connection(), id)?
+            .ok_or_else(|| CoreError::NotFound(format!("Document '{id}'")))?;
+        let library_root = self.root.join("library").canonicalize()?;
+        if Path::new(&document.path).canonicalize()
+            .is_ok_and(|path| path.starts_with(&library_root))
+        {
+            return Err(CoreError::InvalidInput(
+                "Managed library files must be removed with library.removeManagedPdf".into(),
+            ));
+        }
         documents::remove(db.connection(), id)
     }
 
