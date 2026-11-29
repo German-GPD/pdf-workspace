@@ -65,8 +65,9 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 - [x] Define schema and transactional migrations (versions 1–3).
 - [x] Add database integrity checks and consistent snapshot creation.
 - [x] Implement the first atomic, idempotent import from existing localStorage data.
-- [ ] Complete backup restore and retention policies.
-- [ ] Switch live frontend reads/writes from localStorage to the Rust API.
+- [x] Add guarded backup restore with an automatic pre-restore safety snapshot.
+- [x] Add bounded backup retention cleanup.
+- [x] Switch desktop history, library, annotations, and theme persistence to the Rust API; retain localStorage for browser fallback and one-time import.
 - [ ] Owner review and acceptance.
 
 ## Stage 4 — PDF workspace improvements
