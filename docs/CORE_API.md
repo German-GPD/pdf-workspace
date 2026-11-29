@@ -88,7 +88,7 @@ Supported actions:
 | `documents.fingerprint` | `id` | Calculates and persists a streaming SHA-256 fingerprint |
 | `documents.findDuplicates` | `id` | Finds other registered documents with identical contents |
 | `documents.list` | optional `query`, `favoritesOnly` | All registered documents |
-| `documents.open` | `id`, optional `page`, `zoom` | Marks a document as opened and updates its recent timestamp |
+| `documents.open` | `id`, optional `page`, optional `zoom` | Marks a document as opened and updates its recent timestamp |
 | `documents.updatePosition` | `id`, `page`, `zoom` | Updates the saved reading position without changing recent ordering |
 | `documents.recent` | optional `limit` | Recent documents |
 | `documents.setFavorite` | `id`, `favorite` | Updated document |
