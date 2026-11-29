@@ -172,7 +172,7 @@ impl Core {
                 for item in items {
                     let path = item.get("path").and_then(serde_json::Value::as_str).unwrap_or("").trim();
                     let name = item.get("name").and_then(serde_json::Value::as_str).unwrap_or("").trim();
-                    if path.is_empty() || name.is_empty() {
+                    if path.is_empty() || name.is_empty() || path.len() > 32_768 || name.chars().count() > 255 {
                         report.skipped_items += 1;
                         continue;
                     }
@@ -196,7 +196,7 @@ impl Core {
                 for item in items {
                     let path = item.get("path").and_then(serde_json::Value::as_str).unwrap_or("").trim();
                     let name = item.get("name").and_then(serde_json::Value::as_str).unwrap_or("").trim();
-                    if path.is_empty() || name.is_empty() {
+                    if path.is_empty() || name.is_empty() || path.len() > 32_768 || name.chars().count() > 255 {
                         report.skipped_items += 1;
                         continue;
                     }
@@ -214,7 +214,7 @@ impl Core {
                         report.skipped_items += 1;
                         continue;
                     };
-                    if path.is_empty() || name.is_empty() {
+                    if path.is_empty() || name.is_empty() || path.len() > 32_768 || name.chars().count() > 255 {
                         report.skipped_items += items.len() as u32;
                         continue;
                     }
@@ -225,7 +225,13 @@ impl Core {
                                 report.skipped_items += 1;
                                 continue;
                             };
-                        let kind = markup.get("tool").and_then(serde_json::Value::as_str).unwrap_or("pen");
+                        if page == 0 {
+                            report.skipped_items += 1;
+                            continue;
+                        }
+                        let kind = markup.get("tool").and_then(serde_json::Value::as_str)
+                            .filter(|value| !value.trim().is_empty() && value.chars().count() <= 40)
+                            .unwrap_or("pen");
                         let payload = serde_json::json!({
                             "color": markup.get("color").cloned().unwrap_or(serde_json::Value::Null),
                             "size": markup.get("size").cloned().unwrap_or(serde_json::Value::Null),
