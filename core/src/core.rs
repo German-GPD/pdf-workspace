@@ -152,7 +152,7 @@ impl Core {
 
     /// Copies a validated PDF into the application-managed library and registers it.
     /// The copied file is removed if database registration fails.
-    pub fn import_pdf_into_library(&self, source_path: &str) -> CoreResult<Document> {
+    pub fn import_pdf_into_library(&self, source_path: &str, page_count: Option<u32>) -> CoreResult<Document> {
         use std::io::{Read, Seek, SeekFrom, Write};
 
         let source_path = source_path.trim();
@@ -215,7 +215,7 @@ impl Core {
                     &destination_string,
                     &stored_name,
                     Some(file_size),
-                    None,
+                    page_count,
                 )?;
                 documents::set_in_library(transaction, &document.id, true)
             })
@@ -612,14 +612,14 @@ mod tests {
         let workspace = root.join("workspace");
         let core = Core::open(&workspace).unwrap();
 
-        let imported = core.import_pdf_into_library(source.to_str().unwrap()).unwrap();
+        let imported = core.import_pdf_into_library(source.to_str().unwrap(), Some(1)).unwrap();
         assert!(imported.is_in_library);
         assert!(std::path::Path::new(&imported.path).is_file());
         assert_eq!(core.list_library_documents(None).unwrap().len(), 1);
 
         let invalid = root.join("not-a-pdf.pdf");
         std::fs::write(&invalid, b"not a PDF").unwrap();
-        assert!(core.import_pdf_into_library(invalid.to_str().unwrap()).is_err());
+        assert!(core.import_pdf_into_library(invalid.to_str().unwrap(), None).is_err());
 
         drop(core);
         std::fs::remove_dir_all(root).unwrap();
