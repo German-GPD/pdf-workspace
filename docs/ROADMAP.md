@@ -31,8 +31,8 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 - [x] Synchronize the architecture document with the actual repository.
 - [x] Distinguish current implementation from planned technology and features.
 - [x] Record current frontend, Rust, PDF, and persistence boundaries.
-- [ ] Synchronize this roadmap with the actual MVP and agreed stage order.
-- [ ] Review README wording so planned features are not presented as shipped functionality.
+- [x] Synchronize this roadmap with the actual MVP and agreed stage order.
+- [x] Review README wording so current and planned technologies are clearly distinguished.
 - [ ] Owner review and acceptance.
 
 ## Stage 2 — Stabilize and modularize the existing MVP
