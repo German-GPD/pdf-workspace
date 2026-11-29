@@ -12,6 +12,7 @@ pub struct Document {
     pub last_opened_at: Option<i64>,
     pub is_favorite: bool,
     pub is_in_library: bool,
+    pub content_hash: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
