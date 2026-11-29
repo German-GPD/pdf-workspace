@@ -574,6 +574,17 @@ impl Core {
         let safety_name = format!("pre-restore-{}-{}.sqlite3", crate::now_unix(), uuid::Uuid::new_v4());
         let safety_path = self.root.join("backups").join(safety_name);
         db.backup_to(&safety_path)?;
+        match Database::verify_file(&safety_path) {
+            Ok(status) if status == "ok" => {}
+            Ok(status) => {
+                let _ = std::fs::remove_file(&safety_path);
+                return Err(CoreError::InvalidInput(format!("Pre-restore safety snapshot failed verification: {status}")));
+            }
+            Err(error) => {
+                let _ = std::fs::remove_file(&safety_path);
+                return Err(error);
+            }
+        }
 
         if let Err(restore_error) = db.restore_from(&candidate) {
             let rollback_result = db.restore_from(&safety_path);
