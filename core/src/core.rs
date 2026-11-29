@@ -135,11 +135,12 @@ impl Core {
                 });
             }
 
-            if !data.is_object()
-                || !["recent", "library", "annotations", "theme"].iter().any(|key| data.get(*key).is_some())
-            {
+            let has_snapshot_data = ["recent", "library", "annotations"].iter()
+                .any(|key| data.get(*key).is_some_and(serde_json::Value::is_array))
+                || data.get("theme").and_then(serde_json::Value::as_str).is_some();
+            if !data.is_object() || !has_snapshot_data {
                 return Err(CoreError::InvalidInput(
-                    "Legacy import requires a snapshot object with recent, library, annotations, or theme data".into(),
+                    "Legacy import requires array fields for recent, library, or annotations, or a string theme".into(),
                 ));
             }
             for key in ["recent", "library", "annotations"] {
