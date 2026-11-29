@@ -11,9 +11,26 @@
   <img src="https://img.shields.io/badge/Windows-desktop-254d35?style=flat-square" alt="Windows">
   <img src="https://img.shields.io/badge/Free_to_use-yes-527858?style=flat-square" alt="Free to use">
   <img src="https://img.shields.io/badge/License-PW--FUL-254d35?style=flat-square" alt="PW-FUL">
-  <img src="https://img.shields.io/badge/Status-Functional%20MVP-527858?style=flat-square" alt="Planning">
+  <img src="https://img.shields.io/badge/Progress-20%25-527858?style=flat-square" alt="Project progress: 20%">
+  <img src="https://img.shields.io/badge/Status-Early%20MVP-527858?style=flat-square" alt="Early MVP">
   <img src="https://img.shields.io/badge/Languages-RU%20%7C%20EN%20%7C%20ES-527858?style=flat-square" alt="Languages">
 </p>
+
+### Project progress
+
+<p align="center">
+  <strong>20% · Early MVP</strong><br>
+  <progress value="20" max="100">20%</progress>
+</p>
+
+| Milestone | Meaning |
+|---|---|
+| **0–69%** | Active development; progress is updated as features are implemented, tested, and accepted. |
+| **70% — BETA** | Target beta checkpoint. We reach it only when the project owner confirms that the application works well and approves the beta status. |
+| **71–99%** | Beta testing, fixes, compatibility checks, and release preparation. |
+| **100% — 1.0** | Stable release target after final acceptance. |
+
+Progress is a manual project indicator, not an automated code-coverage or task-count metric. It will be increased gradually as work is completed and verified. Existing MVP functionality is included in the initial 20% baseline; planned or unverified features do not count as completed.
 
 <p align="center">
   <a href="#русский">Русский</a> · <a href="#english">English</a> · <a href="#español">Español</a> ·
@@ -159,7 +176,7 @@ The stack is preliminary. Dependency compatibility, licensing, and the PDF annot
 
 ### Project status
 
-**Early functional MVP · version 0.2.0.** PDF viewing, document-wide text search, pen/highlighter annotations, local annotation persistence and annotated PDF export are implemented. The first signed installer will be published through GitHub Releases after the updater signing secret is configured.
+**20% complete · Early functional MVP · version 0.2.0.** The 70% mark is reserved for the BETA checkpoint and will be reached only after the project owner confirms that the application works well and approves beta status. PDF viewing, document-wide text search, pen/highlighter annotations, local annotation persistence and annotated PDF export are implemented. The first signed installer will be published through GitHub Releases after the updater signing secret is configured.
 
 - [Website source](web/)
 - [Download Windows installer (.exe)](https://github.com/German-GPD/pdf-workspace/releases/latest/download/PDF-Workspace-setup.exe) — available after the first signed release.
@@ -197,7 +214,7 @@ La arquitectura es preliminar. La compatibilidad, las licencias de dependencias 
 
 ### Estado del proyecto
 
-**MVP funcional inicial · versión 0.2.0.** Ya funcionan el visor PDF, la búsqueda de texto en el documento, las anotaciones con lápiz y resaltador, el guardado local de anotaciones y la exportación de una copia PDF. El primer instalador firmado se publicará en GitHub Releases después de configurar la clave de firma.
+**20% completado · MVP funcional inicial · versión 0.2.0.** El 70% está reservado para el punto de control BETA y solo se alcanzará cuando el propietario del proyecto confirme que la aplicación funciona bien y apruebe el estado beta. Ya funcionan el visor PDF, la búsqueda de texto en el documento, las anotaciones con lápiz y resaltador, el guardado local de anotaciones y la exportación de una copia PDF. El primer instalador firmado se publicará en GitHub Releases después de configurar la clave de firma.
 
 - [Código del sitio](web/)
 - [Descargar instalador Windows (.exe)](https://github.com/German-GPD/pdf-workspace/releases/latest/download/PDF-Workspace-setup.exe) — disponible tras la primera versión firmada.
