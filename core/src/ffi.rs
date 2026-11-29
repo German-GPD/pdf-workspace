@@ -71,6 +71,22 @@ fn optional_u64(payload: &Value, key: &str) -> Result<Option<u64>, String> {
     }
 }
 
+fn optional_f64(payload: &Value, key: &str, default: Option<f64>) -> Result<f64, String> {
+    match payload.get(key) {
+        None | Some(Value::Null) => default.ok_or_else(|| format!("Missing required field '{key}'")),
+        Some(value) => value.as_f64()
+            .ok_or_else(|| format!("Field '{key}' must be a number")),
+    }
+}
+
+fn optional_bool(payload: &Value, key: &str, default: bool) -> Result<bool, String> {
+    match payload.get(key) {
+        None | Some(Value::Null) => Ok(default),
+        Some(value) => value.as_bool()
+            .ok_or_else(|| format!("Field '{key}' must be a boolean")),
+    }
+}
+
 pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
     let action = string(&request, "action")?;
     let payload = request.get("payload").cloned().unwrap_or_else(|| json!({}));
@@ -102,12 +118,12 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
         ).map_err(|e| e.to_string())?),
         "documents.list" => to_json(core.list_documents(
             optional_string(&payload, "query")?.as_deref(),
-            payload.get("favoritesOnly").and_then(Value::as_bool).unwrap_or(false),
+            optional_bool(&payload, "favoritesOnly", false)?,
         ).map_err(|e| e.to_string())?),
         "documents.open" => to_json(core.mark_document_opened(
             &string(&payload, "id")?,
             number_u32(&payload, "page", Some(1))?,
-            payload.get("zoom").and_then(Value::as_f64).unwrap_or(1.0),
+            optional_f64(&payload, "zoom", Some(1.0))?,
         ).map_err(|e| e.to_string())?),
         "library.removeManagedPdf" => {
             core.remove_managed_pdf(&string(&payload, "id")?).map_err(|e| e.to_string())?;
@@ -144,7 +160,7 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
         "documents.updatePosition" => to_json(core.update_reading_position(
             &string(&payload, "id")?,
             number_u32(&payload, "page", None)?,
-            payload.get("zoom").and_then(Value::as_f64).unwrap_or(1.0),
+            optional_f64(&payload, "zoom", None)?,
         ).map_err(|e| e.to_string())?),
         "documents.recent" => to_json(core.list_recent_documents(
             number_u32(&payload, "limit", Some(50))?,
