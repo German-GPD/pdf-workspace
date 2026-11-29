@@ -65,8 +65,8 @@ PW_CORE_API void pdf_workspace_core_destroy(PdfWorkspaceCoreHandle *handle);
  * The returned string must be released with pdf_workspace_core_string_free.
  *
  * Supported action groups:
- * workspace.*, database.*, documents.*, library.*, annotations.*,
- * bookmarks.*, settings.*. See docs/CORE_API.md for the full contract.
+ * workspace.*, database.*, backup.*, documents.*, library.*, annotations.*,
+ * bookmarks.*, notes.*, settings.*. See docs/CORE_API.md for the full contract.
  */
 PW_CORE_API char *pdf_workspace_core_execute_json(const char *root_utf8, const char *request_json);
 
