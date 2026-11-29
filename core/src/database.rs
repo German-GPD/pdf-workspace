@@ -214,6 +214,21 @@ impl Database {
             tx.commit()?;
         }
 
+        let final_version: i64 = self.connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        let (migration_count, maximum_version): (i64, Option<i64>) = self.connection.query_row(
+            "SELECT COUNT(*), MAX(version) FROM schema_migrations",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        if final_version != CURRENT_SCHEMA_VERSION
+            || migration_count != CURRENT_SCHEMA_VERSION
+            || maximum_version != Some(final_version)
+        {
+            return Err(CoreError::InvalidInput(
+                "Database migration history is inconsistent with its schema version".into(),
+            ));
+        }
+
         Ok(())
     }
 
