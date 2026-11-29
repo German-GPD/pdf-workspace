@@ -415,6 +415,41 @@ impl Core {
         Database::verify_file(&candidate)
     }
 
+    /// Computes and persists a SHA-256 fingerprint for a registered PDF.
+    pub fn fingerprint_document(&self, id: &str) -> CoreResult<Document> {
+        use sha2::{Digest, Sha256};
+        use std::io::Read;
+
+        let document = self.get_document(id)?
+            .ok_or_else(|| CoreError::NotFound(format!("Document '{id}'")))?;
+        let path = Path::new(&document.path);
+        let mut file = std::fs::File::open(path)?;
+        if !file.metadata()?.is_file() {
+            return Err(CoreError::InvalidInput("Document path is not a regular file".into()));
+        }
+        let mut hasher = Sha256::new();
+        let mut buffer = [0_u8; 64 * 1024];
+        loop {
+            let count = file.read(&mut buffer)?;
+            if count == 0 { break; }
+            hasher.update(&buffer[..count]);
+        }
+        let hash = format!("{:x}", hasher.finalize());
+
+        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        documents::set_content_hash(db.connection(), id, &hash)
+    }
+
+    /// Returns other registered documents with identical file contents.
+    pub fn find_duplicate_documents(&self, id: &str) -> CoreResult<Vec<Document>> {
+        let document = self.fingerprint_document(id)?;
+        let hash = document.content_hash.ok_or_else(|| {
+            CoreError::InvalidInput("Document fingerprint could not be calculated".into())
+        })?;
+        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        documents::find_by_hash(db.connection(), &hash, Some(id))
+    }
+
     pub fn set_document_favorite(&self, id: &str, favorite: bool) -> CoreResult<Document> {
         let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
         documents::set_favorite(db.connection(), id, favorite)
@@ -584,7 +619,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("pdf-workspace-core-{}", Uuid::new_v4()));
         let core = Core::open(&root).expect("core should initialize");
         let info = core.workspace_info().expect("workspace info should be available");
-        assert_eq!(info.schema_version, 4);
+        assert_eq!(info.schema_version, 5);
         assert!(info.database_path.ends_with("pdf-workspace.sqlite3"));
 
         let document = core.register_document(
