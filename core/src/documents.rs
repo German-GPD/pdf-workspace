@@ -1,0 +1,156 @@
+use rusqlite::{params, Connection, OptionalExtension};
+use uuid::Uuid;
+
+use crate::error::{CoreError, CoreResult};
+use crate::models::{Document, RecentDocument};
+
+fn map_document(row: &rusqlite::Row<'_>) -> rusqlite::Result<Document> {
+    Ok(Document {
+        id: row.get(0)?,
+        path: row.get(1)?,
+        file_name: row.get(2)?,
+        file_size: row.get::<_, Option<i64>>(3)?.map(|value| value.max(0) as u64),
+        page_count: row.get::<_, Option<i64>>(4)?.map(|value| value.max(0) as u32),
+        added_at: row.get(5)?,
+        last_opened_at: row.get(6)?,
+        is_favorite: row.get::<_, i64>(7)? != 0,
+    })
+}
+
+pub fn register(
+    connection: &Connection,
+    path: &str,
+    file_name: &str,
+    file_size: Option<u64>,
+    page_count: Option<u32>,
+) -> CoreResult<Document> {
+    let path = path.trim();
+    let file_name = file_name.trim();
+    if path.is_empty() || file_name.is_empty() {
+        return Err(CoreError::InvalidInput("Document path and file name are required".into()));
+    }
+
+    let now = crate::now_unix();
+    connection.execute(
+        "INSERT INTO documents(id, path, file_name, file_size, page_count, added_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+         ON CONFLICT(path) DO UPDATE SET
+            file_name = excluded.file_name,
+            file_size = COALESCE(excluded.file_size, documents.file_size),
+            page_count = COALESCE(excluded.page_count, documents.page_count)",
+        params![
+            Uuid::new_v4().to_string(),
+            path,
+            file_name,
+            file_size.map(|value| value.min(i64::MAX as u64) as i64),
+            page_count.map(i64::from),
+            now
+        ],
+    )?;
+
+    connection.query_row(
+        "SELECT id, path, file_name, file_size, page_count, added_at, last_opened_at, is_favorite
+         FROM documents WHERE path = ?1",
+        [path],
+        map_document,
+    ).map_err(Into::into)
+}
+
+pub fn get(connection: &Connection, id: &str) -> CoreResult<Option<Document>> {
+    Ok(connection.query_row(
+        "SELECT id, path, file_name, file_size, page_count, added_at, last_opened_at, is_favorite
+         FROM documents WHERE id = ?1",
+        [id],
+        map_document,
+    ).optional()?)
+}
+
+pub fn list(connection: &Connection, query: Option<&str>, favorites_only: bool) -> CoreResult<Vec<Document>> {
+    let mut statement = connection.prepare(
+        "SELECT id, path, file_name, file_size, page_count, added_at, last_opened_at, is_favorite
+         FROM documents
+         WHERE (?1 IS NULL OR file_name LIKE '%' || ?1 || '%' OR path LIKE '%' || ?1 || '%')
+           AND (?2 = 0 OR is_favorite = 1)
+         ORDER BY is_favorite DESC, COALESCE(last_opened_at, added_at) DESC"
+    )?;
+    let rows = statement.query_map(params![query, i64::from(favorites_only)], map_document)?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+}
+
+pub fn mark_opened(
+    connection: &Connection,
+    id: &str,
+    page: u32,
+    zoom: f64,
+) -> CoreResult<RecentDocument> {
+    if page == 0 || !zoom.is_finite() || zoom <= 0.0 || zoom > 10.0 {
+        return Err(CoreError::InvalidInput("Page must be positive and zoom must be between 0 and 10".into()));
+    }
+
+    let now = crate::now_unix();
+    let changed = connection.execute(
+        "UPDATE documents SET last_opened_at = ?2 WHERE id = ?1",
+        params![id, now],
+    )?;
+    if changed == 0 {
+        return Err(CoreError::NotFound(format!("Document '{id}'")));
+    }
+
+    connection.execute(
+        "INSERT INTO recent_documents(document_id, opened_at, last_page, zoom)
+         VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(document_id) DO UPDATE SET
+            opened_at = excluded.opened_at,
+            last_page = excluded.last_page,
+            zoom = excluded.zoom",
+        params![id, now, i64::from(page), zoom],
+    )?;
+
+    let document = get(connection, id)?
+        .ok_or_else(|| CoreError::NotFound(format!("Document '{id}'")))?;
+    Ok(RecentDocument {
+        document,
+        opened_at: now,
+        last_page: page,
+        zoom,
+    })
+}
+
+pub fn list_recent(connection: &Connection, limit: u32) -> CoreResult<Vec<RecentDocument>> {
+    let limit = limit.clamp(1, 500);
+    let mut statement = connection.prepare(
+        "SELECT d.id, d.path, d.file_name, d.file_size, d.page_count, d.added_at,
+                d.last_opened_at, d.is_favorite, r.opened_at, r.last_page, r.zoom
+         FROM recent_documents r
+         JOIN documents d ON d.id = r.document_id
+         ORDER BY r.opened_at DESC LIMIT ?1"
+    )?;
+    let rows = statement.query_map([i64::from(limit)], |row| {
+        Ok(RecentDocument {
+            document: map_document(row)?,
+            opened_at: row.get(8)?,
+            last_page: row.get::<_, i64>(9)?.max(1) as u32,
+            zoom: row.get(10)?,
+        })
+    })?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+}
+
+pub fn set_favorite(connection: &Connection, id: &str, favorite: bool) -> CoreResult<Document> {
+    let changed = connection.execute(
+        "UPDATE documents SET is_favorite = ?2 WHERE id = ?1",
+        params![id, i64::from(favorite)],
+    )?;
+    if changed == 0 {
+        return Err(CoreError::NotFound(format!("Document '{id}'")));
+    }
+    get(connection, id)?.ok_or_else(|| CoreError::NotFound(format!("Document '{id}'")))
+}
+
+pub fn remove(connection: &Connection, id: &str) -> CoreResult<()> {
+    let changed = connection.execute("DELETE FROM documents WHERE id = ?1", [id])?;
+    if changed == 0 {
+        return Err(CoreError::NotFound(format!("Document '{id}'")));
+    }
+    Ok(())
+}
