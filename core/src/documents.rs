@@ -88,6 +88,12 @@ pub fn mark_opened(
         return Err(CoreError::InvalidInput("Page must be positive and zoom must be between 0 and 10".into()));
     }
 
+    let document = get(connection, id)?
+        .ok_or_else(|| CoreError::NotFound(format!("Document '{id}'")))?;
+    if document.page_count.is_some_and(|total| page > total) {
+        return Err(CoreError::InvalidInput("Requested page exceeds the document page count".into()));
+    }
+
     let now = crate::now_unix();
     let changed = connection.execute(
         "UPDATE documents SET last_opened_at = ?2 WHERE id = ?1",
