@@ -14,6 +14,12 @@ pub fn save_annotation(
     if page == 0 || kind.trim().is_empty() {
         return Err(CoreError::InvalidInput("Annotation page and kind are required".into()));
     }
+    let document = crate::documents::get(connection, document_id)?
+        .ok_or_else(|| CoreError::NotFound(format!("Document '{document_id}'")))?;
+    if document.page_count.is_some_and(|total| page > total) {
+        return Err(CoreError::InvalidInput("Annotation page exceeds the document page count".into()));
+    }
+
     let payload_json = serde_json::to_string(payload)?;
     if payload_json.len() > 5 * 1024 * 1024 {
         return Err(CoreError::InvalidInput("Annotation payload exceeds 5 MiB".into()));
@@ -73,6 +79,11 @@ pub fn add_bookmark(connection: &Connection, document_id: &str, page: u32, label
     let label = label.trim();
     if page == 0 || label.is_empty() || label.chars().count() > 160 {
         return Err(CoreError::InvalidInput("Bookmark needs a positive page and a label of 1 to 160 characters".into()));
+    }
+    let document = crate::documents::get(connection, document_id)?
+        .ok_or_else(|| CoreError::NotFound(format!("Document '{document_id}'")))?;
+    if document.page_count.is_some_and(|total| page > total) {
+        return Err(CoreError::InvalidInput("Bookmark page exceeds the document page count".into()));
     }
     let id = Uuid::new_v4().to_string();
     let created_at = crate::now_unix();
