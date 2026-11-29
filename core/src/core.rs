@@ -616,7 +616,8 @@ impl Core {
 
     /// Returns other registered documents with identical file contents.
     pub fn find_duplicate_documents(&self, id: &str) -> CoreResult<Vec<Document>> {
-        let document = self.fingerprint_document(id)?;
+        let _file_operation = self.file_operations.lock().map_err(|_| CoreError::LockPoisoned)?;
+        let document = self.fingerprint_document_unlocked(id)?;
         let hash = document.content_hash.ok_or_else(|| {
             CoreError::InvalidInput("Document fingerprint could not be calculated".into())
         })?;
