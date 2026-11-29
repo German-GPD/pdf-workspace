@@ -150,6 +150,66 @@ impl Core {
             .integrity_check()
     }
 
+    /// Copies a validated PDF into the application-managed library and registers it.
+    /// The copied file is removed if database registration fails.
+    pub fn import_pdf_into_library(&self, source_path: &str) -> CoreResult<Document> {
+        use std::io::Read;
+
+        let source = Path::new(source_path.trim());
+        if source_path.trim().is_empty() {
+            return Err(CoreError::InvalidInput("Source PDF path is required".into()));
+        }
+        let source = source.canonicalize()?;
+        if !source.is_file() || !source.extension().and_then(|value| value.to_str())
+            .is_some_and(|value| value.eq_ignore_ascii_case("pdf"))
+        {
+            return Err(CoreError::InvalidInput("Source must be an existing PDF file".into()));
+        }
+
+        let mut file = std::fs::File::open(&source)?;
+        let file_size = file.metadata()?.len();
+        let mut header = [0_u8; 1024];
+        let read = file.read(&mut header)?;
+        if !header[..read].windows(5).any(|window| window == b"%PDF-") {
+            return Err(CoreError::InvalidInput("The selected file does not contain a PDF header".into()));
+        }
+
+        let original_name = source.file_name().and_then(|value| value.to_str()).unwrap_or("document.pdf");
+        let safe_name: String = original_name.chars()
+            .map(|character| if character.is_control() || ['<', '>', ':', '"', '/', '\\\\', '|', '?', '*'].contains(&character) { '_' } else { character })
+            .collect();
+        let unique_name = format!("{}-{}", uuid::Uuid::new_v4(), safe_name);
+        let library_root = self.root.join("library");
+        std::fs::create_dir_all(&library_root)?;
+        let destination = library_root.join(unique_name);
+        let temporary = destination.with_extension("pdf.tmp");
+
+        if let Err(error) = std::fs::copy(&source, &temporary) {
+            let _ = std::fs::remove_file(&temporary);
+            return Err(error.into());
+        }
+        if let Err(error) = std::fs::rename(&temporary, &destination) {
+            let _ = std::fs::remove_file(&temporary);
+            return Err(error.into());
+        }
+
+        let destination_string = destination.to_string_lossy().into_owned();
+        let registration = self.register_document(
+            &destination_string,
+            original_name,
+            Some(file_size),
+            None,
+        ).and_then(|document| self.set_document_in_library(&document.id, true));
+
+        match registration {
+            Ok(document) => Ok(document),
+            Err(error) => {
+                let _ = std::fs::remove_file(&destination);
+                Err(error)
+            }
+        }
+    }
+
     pub fn register_document(
         &self, path: &str, file_name: &str, file_size: Option<u64>, page_count: Option<u32>,
     ) -> CoreResult<Document> {
