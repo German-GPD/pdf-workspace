@@ -256,6 +256,31 @@ impl Core {
         annotations::save_annotation(db.connection(), document_id, page, kind, payload)
     }
 
+    pub fn replace_annotations(
+        &self,
+        document_id: &str,
+        items: &[crate::models::AnnotationInput],
+    ) -> CoreResult<Vec<AnnotationRecord>> {
+        let mut db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        db.transaction(|transaction| {
+            if documents::get(transaction, document_id)?.is_none() {
+                return Err(CoreError::NotFound(format!("Document '{document_id}'")));
+            }
+            transaction.execute("DELETE FROM annotations WHERE document_id = ?1", [document_id])?;
+            let mut saved = Vec::with_capacity(items.len());
+            for item in items {
+                saved.push(annotations::save_annotation(
+                    transaction,
+                    document_id,
+                    item.page,
+                    &item.kind,
+                    &item.payload,
+                )?);
+            }
+            Ok(saved)
+        })
+    }
+
     pub fn list_annotations(&self, document_id: &str, page: Option<u32>) -> CoreResult<Vec<AnnotationRecord>> {
         let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
         annotations::list_annotations(db.connection(), document_id, page)
