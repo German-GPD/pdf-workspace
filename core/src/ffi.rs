@@ -406,6 +406,46 @@ mod tests {
     use uuid::Uuid;
 
     #[test]
+    fn reusable_c_abi_handle_round_trips_json_and_releases_owned_strings() {
+        use super::{
+            pdf_workspace_core_create,
+            pdf_workspace_core_destroy,
+            pdf_workspace_core_execute_handle_json,
+            pdf_workspace_core_string_free,
+        };
+        use std::ffi::{CStr, CString};
+
+        let root = std::env::temp_dir().join(format!("pdf-workspace-c-abi-{}", Uuid::new_v4()));
+        let root_string = CString::new(root.to_string_lossy().as_bytes()).unwrap();
+        let request = CString::new(r#"{"action":"core.apiVersion"}"#).unwrap();
+        let mut handle = std::ptr::null_mut();
+
+        unsafe {
+            let created = pdf_workspace_core_create(root_string.as_ptr(), &mut handle);
+            assert!(!created.is_null());
+            let created_json: serde_json::Value =
+                serde_json::from_str(CStr::from_ptr(created).to_str().unwrap()).unwrap();
+            pdf_workspace_core_string_free(created);
+            assert_eq!(created_json.get("ok").and_then(serde_json::Value::as_bool), Some(true));
+            assert!(!handle.is_null());
+
+            let response = pdf_workspace_core_execute_handle_json(handle, request.as_ptr());
+            assert!(!response.is_null());
+            let response_json: serde_json::Value =
+                serde_json::from_str(CStr::from_ptr(response).to_str().unwrap()).unwrap();
+            pdf_workspace_core_string_free(response);
+            assert_eq!(
+                response_json.pointer("/data").and_then(serde_json::Value::as_u64),
+                Some(1)
+            );
+
+            pdf_workspace_core_destroy(handle);
+        }
+
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn json_dispatcher_exposes_document_workflows_and_rejects_unknown_actions() {
         let root = std::env::temp_dir().join(format!("pdf-workspace-ffi-{}", Uuid::new_v4()));
         let core = Core::open(&root).expect("core should initialize");
