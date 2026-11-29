@@ -102,17 +102,17 @@ Progress is a manual project indicator, not an automated code-coverage or task-c
 | Технология | Статус | Назначение |
 |---|---|---|
 | Tauri 2 + Rust | Реализовано | Текущая desktop-оболочка и системная интеграция |
-| Rust Core | Начальная реализация | Отдельная библиотека Rust, workspace API и начальный C ABI для будущего C# host |
+| Rust Core | Активная разработка | Отдельный crate, SQLite, миграции, документы, коллекции, аннотации, закладки, настройки и JSON/C ABI |
 | WebView2 | Windows runtime | Отображение интерфейса приложения в Windows |
 | TypeScript + Vite | Реализовано | Frontend приложения |
 | PDF.js | Реализовано | Отображение PDF и работа с текстовым слоем |
 | PDF-lib | Реализовано | Экспорт аннотированной PDF-копии |
 | Canvas | Реализовано | Слой ручки и маркера |
-| localStorage + Tauri FS | Текущая реализация | Локальные записи истории, библиотеки и аннотаций |
-| SQLite | Планируется / требует решения | Структурированные данные, настройки, закладки и метаданные |
+| localStorage + Tauri FS | Текущая UI-реализация | Старый интерфейс пока читает/записывает данные здесь; исходные записи импортируются в Rust Core |
+| SQLite (rusqlite) | Реализовано в Core | База документов, истории, коллекций, аннотаций, закладок, настроек и миграций |
 | Vue | Не выбран | Возможный вариант для будущего обновления frontend |
 
-Текущий интерфейс написан на TypeScript и CSS без Vue. Модульная переработка frontend и выбор дальнейшего UI-стека будут отдельным этапом. SQLite пока не подключён: сначала необходимо определить модель данных и безопасную миграцию существующих локальных записей.
+Текущий интерфейс написан на TypeScript и CSS без Vue. SQLite уже подключён к отдельному Rust Core; подготовлены схема и миграции, а существующие данные localStorage импортируются при запуске. Сам интерфейс пока продолжает использовать localStorage — полный переход на API ядра будет отдельной интеграционной работой. Контракт ядра описан в [CORE_API.md](docs/CORE_API.md).
 
 ### Дорожная карта
 
@@ -120,6 +120,8 @@ Progress is a manual project indicator, not an automated code-coverage or task-c
 - [x] Подготовка лицензии PW-FUL.
 - [x] Первичная структура сайта GitHub Pages.
 - [x] Базовая архитектура Tauri 2 + Rust + TypeScript + PDF.js.
+- [x] Отдельный Rust Core с SQLite, миграциями и базовыми доменными сервисами.
+- [x] Первичный JSON/C ABI и импорт существующих localStorage-данных.
 - [x] Окно приложения, открытие PDF, просмотр страниц, навигация и масштабирование.
 - [x] Поиск текста по всему документу.
 - [x] Ручка и маркер с локальным сохранением аннотаций.
@@ -173,7 +175,7 @@ A reusable adaptive toolbar concept: reorder and hide actions, choose icons or l
 
 ### Planned technology
 
-Current: Tauri 2 · Rust · WebView2 · TypeScript · PDF.js · PDF-lib · Vite. Planned / under evaluation: C# desktop host, Vue, SQLite.
+Current: Rust Core (rusqlite/SQLite) · Tauri 2 · WebView2 · TypeScript · PDF.js · PDF-lib · Vite. Planned / under evaluation: C# desktop host and Vue.
 
 The stack is preliminary. Dependency compatibility, licensing, and the PDF annotation export approach will be reviewed before release.
 
@@ -181,6 +183,8 @@ The stack is preliminary. Dependency compatibility, licensing, and the PDF annot
 
 **20% complete · Early functional MVP · version 0.2.0.** The 70% mark is reserved for the BETA checkpoint and will be reached only after the project owner confirms that the application works well and approves beta status. PDF viewing, document-wide text search, pen/highlighter annotations, local annotation persistence and annotated PDF export are implemented. The first signed installer will be published through GitHub Releases after the updater signing secret is configured.
 
+- [Rust Core API](docs/CORE_API.md)
+- [Rust Core API](docs/CORE_API.md)
 - [Website source](web/)
 - [Download Windows installer (.exe)](https://github.com/German-GPD/pdf-workspace/releases/latest/download/PDF-Workspace-setup.exe) — available after the first signed release.
 - [GitHub Releases](https://github.com/German-GPD/pdf-workspace/releases)
@@ -211,7 +215,7 @@ Concepto de barra adaptable y reutilizable: reordenar u ocultar acciones, elegir
 
 ### Tecnologías previstas
 
-Actual: Tauri 2 · Rust · WebView2 · TypeScript · PDF.js · PDF-lib · Vite. Previsto / en evaluación: host de escritorio C#, Vue y SQLite.
+Actual: Rust Core (rusqlite/SQLite) · Tauri 2 · WebView2 · TypeScript · PDF.js · PDF-lib · Vite. Previsto / en evaluación: host de escritorio C# y Vue.
 
 La arquitectura es preliminar. La compatibilidad, las licencias de dependencias y la exportación de anotaciones se revisarán antes del lanzamiento.
 
@@ -219,6 +223,7 @@ La arquitectura es preliminar. La compatibilidad, las licencias de dependencias 
 
 **20% completado · MVP funcional inicial · versión 0.2.0.** El 70% está reservado para el punto de control BETA y solo se alcanzará cuando el propietario del proyecto confirme que la aplicación funciona bien y apruebe el estado beta. Ya funcionan el visor PDF, la búsqueda de texto en el documento, las anotaciones con lápiz y resaltador, el guardado local de anotaciones y la exportación de una copia PDF. El primer instalador firmado se publicará en GitHub Releases después de configurar la clave de firma.
 
+- [API del núcleo Rust](docs/CORE_API.md)
 - [Código del sitio](web/)
 - [Descargar instalador Windows (.exe)](https://github.com/German-GPD/pdf-workspace/releases/latest/download/PDF-Workspace-setup.exe) — disponible tras la primera versión firmada.
 - [Versiones](https://github.com/German-GPD/pdf-workspace/releases)
