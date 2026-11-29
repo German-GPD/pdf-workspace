@@ -4,9 +4,8 @@ import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { PDFDocument, rgb } from "pdf-lib";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
-import { appLocalDataDir, join } from "@tauri-apps/api/path";
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { copyFile, mkdir, readFile, writeFile } from "@tauri-apps/plugin-fs";
+import { readFile, writeFile } from "@tauri-apps/plugin-fs";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import "./style.css";
@@ -307,18 +306,7 @@ async function addToLibrary() {
     return;
   }
   try {
-    const base = await appLocalDataDir();
-    const folder = await join(base, "library");
-    await mkdir(folder, { recursive: true });
-    const safeName = activeName.replace(/[<>:"/\\|?*]/g, "_");
-    const destination = await join(folder, Date.now() + "-" + safeName);
-    await copyFile(activePath, destination);
-    const document = await coreCall<CoreDocument>("documents.register", {
-      path: destination,
-      fileName: safeName,
-      pageCount: pdf?.numPages,
-    });
-    await coreCall("library.setDocumentMembership", { id: document.id, inLibrary: true });
+    await coreCall<CoreDocument>("library.importPdf", { path: activePath });
     await refreshCoreLists();
     showToast("Копия PDF добавлена в библиотеку.");
   } catch (error) {
