@@ -522,6 +522,18 @@ mod tests {
         }));
         assert!(invalid_page_type.is_err());
 
+        let invalid_zoom = execute(&core, json!({
+            "action":"documents.open",
+            "payload":{"id":id,"page":1,"zoom":"wide"}
+        }));
+        assert!(invalid_zoom.is_err());
+
+        let invalid_favorites_filter = execute(&core, json!({
+            "action":"documents.list",
+            "payload":{"favoritesOnly":"yes"}
+        }));
+        assert!(invalid_favorites_filter.is_err());
+
         drop(core);
         std::fs::remove_dir_all(root).expect("test workspace should be removable");
     }
