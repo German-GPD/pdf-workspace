@@ -108,11 +108,11 @@ Progress is a manual project indicator, not an automated code-coverage or task-c
 | PDF.js | Реализовано | Отображение PDF и работа с текстовым слоем |
 | PDF-lib | Реализовано | Экспорт аннотированной PDF-копии |
 | Canvas | Реализовано | Слой ручки и маркера |
-| localStorage + Tauri FS | Текущая UI-реализация | Старый интерфейс пока читает/записывает данные здесь; исходные записи импортируются в Rust Core |
+| localStorage + Tauri FS | Совместимость и browser fallback | Старые данные импортируются; браузерный режим продолжает использовать localStorage |
 | SQLite (rusqlite) | Реализовано в Core | База документов, истории, коллекций, аннотаций, закладок, настроек и миграций |
 | Vue | Не выбран | Возможный вариант для будущего обновления frontend |
 
-Текущий интерфейс написан на TypeScript и CSS без Vue. SQLite уже подключён к отдельному Rust Core; подготовлены схема и миграции, а существующие данные localStorage импортируются при запуске. Сам интерфейс пока продолжает использовать localStorage — полный переход на API ядра будет отдельной интеграционной работой. Контракт ядра описан в [CORE_API.md](docs/CORE_API.md).
+Текущий интерфейс написан на TypeScript и CSS без Vue. SQLite подключён к отдельному Rust Core: история, библиотека и новые изменения аннотаций в desktop-режиме уже проходят через API ядра. Существующие данные localStorage импортируются при запуске; браузерный режим сохраняет fallback на localStorage. Контракт ядра описан в [CORE_API.md](docs/CORE_API.md).
 
 ### Дорожная карта
 
@@ -184,7 +184,6 @@ The stack is preliminary. Dependency compatibility, licensing, and the PDF annot
 
 **20% complete · Early functional MVP · version 0.2.0.** The 70% mark is reserved for the BETA checkpoint and will be reached only after the project owner confirms that the application works well and approves beta status. PDF viewing, document-wide text search, pen/highlighter annotations, local annotation persistence and annotated PDF export are implemented. The first signed installer will be published through GitHub Releases after the updater signing secret is configured.
 
-- [Rust Core API](docs/CORE_API.md)
 - [Rust Core API](docs/CORE_API.md)
 - [Website source](web/)
 - [Download Windows installer (.exe)](https://github.com/German-GPD/pdf-workspace/releases/latest/download/PDF-Workspace-setup.exe) — available after the first signed release.
