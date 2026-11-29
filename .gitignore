@@ -29,3 +29,7 @@ desktop.ini
 # Logs and temporary files
 *.log
 *.tmp
+
+# .NET build output
+**/bin/
+**/obj/
