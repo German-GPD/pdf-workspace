@@ -479,6 +479,42 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "ArrowLeft" && pdf && !(event.target instanceof HTMLInputElement)) { if (currentPage > 1) { currentPage--; void renderPage(); } }
   if (event.key === "ArrowRight" && pdf && !(event.target instanceof HTMLInputElement)) { if (currentPage < pdf.numPages) { currentPage++; void renderPage(); } }
 });
+function collectLegacyCoreData() {
+  const documents = [...readRecent(), ...readLibrary()];
+  const annotationPrefix = "pw.annotations.";
+  const annotations = Object.keys(localStorage)
+    .filter((key) => key.startsWith(annotationPrefix))
+    .map((key) => {
+      const identity = key.slice(annotationPrefix.length);
+      const document = documents.find((item) => item.path === identity || item.name === identity);
+      let items: Markup[] = [];
+      try {
+        items = JSON.parse(localStorage.getItem(key) || "[]") as Markup[];
+      } catch {
+        items = [];
+      }
+      return {
+        path: document?.path || identity,
+        name: document?.name || identity,
+        items,
+      };
+    });
+
+  let theme = "system";
+  try {
+    theme = localStorage.getItem("pw.theme") || "system";
+  } catch {
+    // The Rust core can still import the remaining local data.
+  }
+
+  return {
+    recent: readRecent(),
+    library: readLibrary(),
+    annotations,
+    theme,
+  };
+}
+
 const themeButton = $("theme-toggle");
 function applyTheme() {
   const saved = localStorage.getItem("pw.theme") || "system";
@@ -496,10 +532,24 @@ renderLists();
 applyTheme();
 setTool("select");
 if (isTauri()) {
-  void invoke("initialize_workspace").catch((error: unknown) => {
-    const message = error instanceof Error ? error.message : String(error);
-    showError("Не удалось подготовить локальное хранилище: " + message);
-  });
+  void invoke("initialize_workspace")
+    .then(async () => {
+      if (localStorage.getItem("pw.rustMigration.v1") === "done") return;
+      const report = await invoke("core_execute", {
+        request: {
+          action: "migration.importLegacy",
+          payload: collectLegacyCoreData(),
+        },
+      }) as { alreadyImported: boolean; recentDocuments: number; libraryDocuments: number; annotations: number };
+      localStorage.setItem("pw.rustMigration.v1", "done");
+      if (!report.alreadyImported && (report.recentDocuments || report.libraryDocuments || report.annotations)) {
+        showToast("Локальные данные перенесены в Rust Core.");
+      }
+    })
+    .catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      showError("Не удалось подготовить локальное хранилище: " + message);
+    });
   void getVersion().then((version) => { $("app-version").textContent = "v" + version; });
   window.setTimeout(() => void checkForUpdates(true), 2500);
 }
