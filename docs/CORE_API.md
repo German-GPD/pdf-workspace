@@ -87,11 +87,7 @@ Supported actions:
 | `documents.setFavorite` | `id`, `favorite` | Updated document |
 | `documents.relocate` | `id`, `newPath`, `newFileName` | Updated document path |
 | `documents.clearRecent` | none | null |
-| `documents.relocate` | `id`, `newPath`, `newFileName` | Updated document path |
-| `documents.clearRecent` | none | null |
 | `documents.remove` | `id` | null |
-| `library.listDocuments` | optional `query` | Documents marked as in-library |
-| `library.setDocumentMembership` | `id`, `inLibrary` | Updated document |
 | `library.listDocuments` | optional `query` | Documents marked as in-library |
 | `library.setDocumentMembership` | `id`, `inLibrary` | Updated document |
 | `library.createCollection` | `name`, optional `description` | Collection |
@@ -102,6 +98,7 @@ Supported actions:
 | `library.removeDocument` | `collectionId`, `documentId` | null |
 | `library.deleteCollection` | `id` | null |
 | `annotations.save` | `documentId`, `page`, `kind`, `payload` | Annotation |
+| `annotations.update` | `id`, `page`, `kind`, `payload` | Updated annotation |
 | `annotations.list` | `documentId`, optional `page` | Annotations |
 | `annotations.replace` | `documentId`, `items` | Atomically replaces a document's annotation set |
 | `annotations.delete` | `id` | null |
@@ -109,6 +106,7 @@ Supported actions:
 | `bookmarks.list` | `documentId` | Bookmarks |
 | `bookmarks.delete` | `id` | null |
 | `notes.create` | `documentId`, `page`, `title`, `content` | Note |
+| `notes.get` | `id` | Note or null |
 | `notes.update` | `id`, `page`, `title`, `content` | Updated note |
 | `notes.list` | `documentId` | Notes |
 | `notes.delete` | `id` | null |
