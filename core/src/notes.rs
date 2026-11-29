@@ -1,4 +1,4 @@
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 use uuid::Uuid;
 
 use crate::error::{CoreError, CoreResult};
@@ -82,7 +82,6 @@ pub fn update(
 }
 
 pub fn get(connection: &Connection, id: &str) -> CoreResult<Option<Note>> {
-    use rusqlite::OptionalExtension;
     Ok(connection.query_row(
         "SELECT id, document_id, page, title, content, created_at, updated_at FROM notes WHERE id = ?1",
         [id],
