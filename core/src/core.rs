@@ -585,6 +585,28 @@ mod tests {
     }
 
     #[test]
+    fn managed_pdf_import_copies_and_registers_only_pdf_files() {
+        let root = std::env::temp_dir().join(format!("pdf-workspace-import-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let source = root.join("source.pdf");
+        std::fs::write(&source, b"%PDF-1.7\\n% test fixture").unwrap();
+        let workspace = root.join("workspace");
+        let core = Core::open(&workspace).unwrap();
+
+        let imported = core.import_pdf_into_library(source.to_str().unwrap()).unwrap();
+        assert!(imported.is_in_library);
+        assert!(std::path::Path::new(&imported.path).is_file());
+        assert_eq!(core.list_library_documents(None).unwrap().len(), 1);
+
+        let invalid = root.join("not-a-pdf.pdf");
+        std::fs::write(&invalid, b"not a PDF").unwrap();
+        assert!(core.import_pdf_into_library(invalid.to_str().unwrap()).is_err());
+
+        drop(core);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn document_delete_cascades_to_dependent_records() {
         let root = std::env::temp_dir().join(format!("pdf-workspace-core-{}", Uuid::new_v4()));
         let core = Core::open(&root).expect("core should initialize");
