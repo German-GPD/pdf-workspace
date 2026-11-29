@@ -777,8 +777,13 @@ mod tests {
             Some(2048),
             Some(12),
         ).expect("document should register");
-        core.mark_document_opened(&document.id, 3, 1.25)
+        let opened = core.mark_document_opened(&document.id, 3, 1.25)
             .expect("document should be marked as opened");
+        let updated_position = core.update_reading_position(&document.id, 7, 1.5)
+            .expect("reading position should be updated");
+        assert_eq!(updated_position.last_page, 7);
+        assert_eq!(updated_position.zoom, 1.5);
+        assert_eq!(updated_position.opened_at, opened.opened_at);
         assert_eq!(core.list_recent_documents(10).unwrap().len(), 1);
 
         let collection = core.create_collection("Study", Some("School documents"))
