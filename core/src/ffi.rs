@@ -422,11 +422,11 @@ mod tests {
         std::fs::write(&second_path, b"%PDF-1.7\\nffi duplicate fixture").unwrap();
         let first = execute(&core, json!({
             "action":"documents.register",
-            "payload":{"path":first_path,"fileName":"first.pdf"}
+            "payload":{"path":first_path.to_str().unwrap(),"fileName":"first.pdf"}
         })).unwrap();
         let second = execute(&core, json!({
             "action":"documents.register",
-            "payload":{"path":second_path,"fileName":"second.pdf"}
+            "payload":{"path":second_path.to_str().unwrap(),"fileName":"second.pdf"}
         })).unwrap();
         let first_id = first.get("id").and_then(serde_json::Value::as_str).unwrap();
         let second_id = second.get("id").and_then(serde_json::Value::as_str).unwrap();
