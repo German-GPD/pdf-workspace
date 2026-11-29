@@ -181,6 +181,95 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
     Ok(result)
 }
 
+/// Opaque, reusable native handle to an initialized core instance.
+pub struct PdfWorkspaceCoreHandle {
+    core: Core,
+}
+
+/// Creates a reusable core instance for a native host.
+///
+/// On success, writes a non-null handle to out_handle and returns an OK JSON envelope.
+/// On failure, writes null and returns an error JSON envelope. The response string
+/// must be freed with pdf_workspace_core_string_free.
+///
+/// # Safety
+/// root must be a valid NUL-terminated UTF-8 string. out_handle must be a valid,
+/// writable pointer to a PdfWorkspaceCoreHandle pointer.
+#[no_mangle]
+pub unsafe extern "C" fn pdf_workspace_core_create(
+    root: *const c_char,
+    out_handle: *mut *mut PdfWorkspaceCoreHandle,
+) -> *mut c_char {
+    if root.is_null() || out_handle.is_null() {
+        return response_error("Root and output-handle pointers must not be null");
+    }
+    // SAFETY: caller provides a writable out parameter.
+    unsafe { *out_handle = std::ptr::null_mut(); }
+
+    let outcome = catch_unwind(AssertUnwindSafe(|| {
+        // SAFETY: caller contract requires a valid NUL-terminated root pointer.
+        let root = unsafe { CStr::from_ptr(root) }.to_str()
+            .map_err(|error| format!("Workspace root must be UTF-8: {error}"))?;
+        let core = Core::open(root).map_err(|error| error.to_string())?;
+        Ok::<Core, String>(core)
+    }));
+
+    match outcome {
+        Ok(Ok(core)) => {
+            // SAFETY: out_handle was checked and is writable by caller contract.
+            unsafe { *out_handle = Box::into_raw(Box::new(PdfWorkspaceCoreHandle { core })); }
+            response_value(Ok(true))
+        }
+        Ok(Err(error)) => response_error(&error),
+        Err(_) => response_error("The PDF Workspace core encountered an unexpected panic"),
+    }
+}
+
+/// Executes a JSON request using an already initialized native core handle.
+///
+/// The returned string must be released with pdf_workspace_core_string_free.
+///
+/// # Safety
+/// handle must be a live handle returned by pdf_workspace_core_create and must not
+/// be concurrently destroyed. request_json must be a valid NUL-terminated UTF-8 string.
+#[no_mangle]
+pub unsafe extern "C" fn pdf_workspace_core_execute_handle_json(
+    handle: *mut PdfWorkspaceCoreHandle,
+    request_json: *const c_char,
+) -> *mut c_char {
+    if handle.is_null() || request_json.is_null() {
+        return response_error("Core handle and request pointers must not be null");
+    }
+
+    let outcome = catch_unwind(AssertUnwindSafe(|| {
+        // SAFETY: caller guarantees a live handle and a valid request C string.
+        let handle = unsafe { &*handle };
+        let request = unsafe { CStr::from_ptr(request_json) }.to_str()
+            .map_err(|error| format!("Request JSON must be UTF-8: {error}"))?;
+        let request: Value = serde_json::from_str(request)
+            .map_err(|error| format!("Invalid request JSON: {error}"))?;
+        execute(&handle.core, request)
+    }));
+
+    match outcome {
+        Ok(result) => response_value(result),
+        Err(_) => response_error("The PDF Workspace core encountered an unexpected panic"),
+    }
+}
+
+/// Destroys a reusable native core handle and closes its database connection.
+///
+/// # Safety
+/// handle must be null or a live handle returned by pdf_workspace_core_create.
+/// It must not be used or destroyed again after this call.
+#[no_mangle]
+pub unsafe extern "C" fn pdf_workspace_core_destroy(handle: *mut PdfWorkspaceCoreHandle) {
+    if !handle.is_null() {
+        // SAFETY: ownership of the Box was transferred to the caller at create time.
+        drop(unsafe { Box::from_raw(handle) });
+    }
+}
+
 /// Executes one JSON request against the local core database.
 ///
 /// Request format: {"action":"documents.list","payload":{"query":"report"}}.
