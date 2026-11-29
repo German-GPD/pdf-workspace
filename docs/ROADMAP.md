@@ -61,12 +61,12 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 
 - [x] Add stable generated document IDs and an explicit path-relocation operation.
 - [x] Validate document relocation against an existing PDF and store its canonical path.
-- [ ] Add content fingerprinting for duplicate-file detection.
+- [x] Add streaming SHA-256 content fingerprints and duplicate-file lookup (regression test authored; not yet run).
 - [x] Adopt SQLite through rusqlite for structured local metadata.
-- [x] Define schema and transactional migrations (versions 1–4), including first-class notes.
+- [x] Define schema and transactional migrations (versions 1–5), including first-class notes and content fingerprints.
 - [x] Add database integrity checks, consistent snapshots, guarded restore, and bounded backup retention.
 - [x] Implement the first atomic, idempotent import from existing localStorage data.
-- [x] Author regression tests for persistence, migration, backup/restore, managed PDF import, relocation, and JSON dispatch (not yet run).
+- [x] Author regression tests for persistence, migration-history validation, backup/restore, managed PDF import, relocation, fingerprint duplicate detection, and JSON dispatch (not yet run).
 - [x] Add validated PDF import into managed storage and safe managed-copy deletion without touching original files.
 - [x] Switch desktop history, library, annotations, and theme persistence to the Rust API; retain localStorage for browser fallback and one-time import.
 - [ ] Owner review and acceptance.
