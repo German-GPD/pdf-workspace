@@ -660,6 +660,25 @@ mod tests {
     }
 
     #[test]
+    fn availability_reports_missing_and_existing_document_files() {
+        let root = std::env::temp_dir().join(format!("pdf-workspace-availability-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let core = Core::open(root.join("workspace")).unwrap();
+        let missing = core.register_document("missing.pdf", "missing.pdf", None, None).unwrap();
+        let actual = root.join("available.pdf");
+        std::fs::write(&actual, b"%PDF-1.7\\n").unwrap();
+        let present = core.register_document(actual.to_str().unwrap(), "available.pdf", None, None).unwrap();
+
+        let statuses = core.check_document_availability().unwrap();
+        assert_eq!(statuses.len(), 2);
+        assert!(statuses.iter().any(|item| item.id == missing.id && !item.exists && !item.is_file));
+        assert!(statuses.iter().any(|item| item.id == present.id && item.exists && item.is_file));
+
+        drop(core);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn relocate_requires_an_existing_pdf_and_stores_canonical_path() {
         let root = std::env::temp_dir().join(format!("pdf-workspace-relocate-{}", Uuid::new_v4()));
         std::fs::create_dir_all(&root).unwrap();
@@ -670,7 +689,7 @@ mod tests {
         let actual = root.join("moved.pdf");
         std::fs::write(&actual, b"%PDF-1.7\\n").unwrap();
         let relocated = core.relocate_document(&document.id, actual.to_str().unwrap(), "moved.pdf").unwrap();
-        assert_eq!(relocated.path, actual.canonicalize().unwrap().to_string_lossy());
+        assert_eq!(relocated.path, actual.canonicalize().unwrap().to_string_lossy().into_owned());
 
         drop(core);
         std::fs::remove_dir_all(root).unwrap();
