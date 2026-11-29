@@ -474,4 +474,23 @@ mod tests {
         std::fs::remove_dir_all(root).expect("test workspace should be removable");
     }
 
+
+    #[test]
+    fn backup_restore_keeps_a_safety_snapshot() {
+        let root = std::env::temp_dir().join(format!("pdf-workspace-core-{}", Uuid::new_v4()));
+        let core = Core::open(&root).expect("core should initialize");
+        let original = core.register_document("original.pdf", "original.pdf", None, None).unwrap();
+        let backup = core.create_backup().expect("backup should be created");
+        core.register_document("later.pdf", "later.pdf", None, None).unwrap();
+
+        let safety_backup = core.restore_backup(&backup).expect("backup should restore");
+        assert!(core.get_document(&original.id).unwrap().is_some());
+        assert_eq!(core.list_documents(None, false).unwrap().len(), 1);
+        assert_eq!(core.verify_backup(&safety_backup).unwrap(), "ok");
+        assert_eq!(core.integrity_check().unwrap(), "ok");
+
+        drop(core);
+        std::fs::remove_dir_all(root).expect("test workspace should be removable");
+    }
+
 }
