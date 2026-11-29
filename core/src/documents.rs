@@ -4,6 +4,10 @@ use uuid::Uuid;
 use crate::error::{CoreError, CoreResult};
 use crate::models::{Document, RecentDocument};
 
+fn escape_like_query(query: Option<&str>) -> Option<String> {
+    query.map(|value| value.replace('!', "!!").replace('%', "!%").replace('_', "!_"))
+}
+
 fn map_document(row: &rusqlite::Row<'_>) -> rusqlite::Result<Document> {
     Ok(Document {
         id: row.get(0)?,
@@ -71,11 +75,12 @@ pub fn list(connection: &Connection, query: Option<&str>, favorites_only: bool) 
     let mut statement = connection.prepare(
         "SELECT id, path, file_name, file_size, page_count, added_at, last_opened_at, is_favorite, is_in_library, content_hash
          FROM documents
-         WHERE (?1 IS NULL OR file_name LIKE '%' || ?1 || '%' OR path LIKE '%' || ?1 || '%')
+         WHERE (?1 IS NULL OR file_name LIKE '%' || ?1 || '%' ESCAPE '!' OR path LIKE '%' || ?1 || '%' ESCAPE '!')
            AND (?2 = 0 OR is_favorite = 1)
          ORDER BY is_favorite DESC, COALESCE(last_opened_at, added_at) DESC"
     )?;
-    let rows = statement.query_map(params![query, if favorites_only { 1_i64 } else { 0_i64 }], map_document)?;
+    let escaped_query = escape_like_query(query);
+    let rows = statement.query_map(params![escaped_query, if favorites_only { 1_i64 } else { 0_i64 }], map_document)?;
     rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
 }
 
@@ -225,7 +230,8 @@ pub fn list_library(connection: &Connection, query: Option<&str>) -> CoreResult<
            AND (?1 IS NULL OR file_name LIKE '%' || ?1 || '%' OR path LIKE '%' || ?1 || '%')
          ORDER BY is_favorite DESC, file_name COLLATE NOCASE"
     )?;
-    let rows = statement.query_map([query], map_document)?;
+    let escaped_query = escape_like_query(query);
+    let rows = statement.query_map([escaped_query], map_document)?;
     rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
 }
 
