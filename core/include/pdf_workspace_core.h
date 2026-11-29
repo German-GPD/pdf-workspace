@@ -35,6 +35,22 @@ PW_CORE_API char *pdf_workspace_core_version(void);
  */
 PW_CORE_API char *pdf_workspace_core_initialize_workspace_json(const char *root_utf8);
 
+typedef struct PdfWorkspaceCoreHandle PdfWorkspaceCoreHandle;
+
+/*
+ * Creates a reusable core instance. Returns an OK/error JSON envelope and writes
+ * the handle to out_handle on success. Destroy the handle when the host shuts down.
+ */
+PW_CORE_API char *pdf_workspace_core_create(const char *root_utf8, PdfWorkspaceCoreHandle **out_handle);
+
+/* Executes a request using a reusable core instance. */
+PW_CORE_API char *pdf_workspace_core_execute_handle_json(
+    PdfWorkspaceCoreHandle *handle,
+    const char *request_json);
+
+/* Destroys a reusable core instance. */
+PW_CORE_API void pdf_workspace_core_destroy(PdfWorkspaceCoreHandle *handle);
+
 /*
  * Executes a core operation using a JSON request and returns a JSON response.
  *
