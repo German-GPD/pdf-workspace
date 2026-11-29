@@ -11,6 +11,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::workspace::get_workspace_info,
             commands::workspace::initialize_workspace,
+            commands::core::core_execute,
         ])
         .run(tauri::generate_context!())
         .expect("error while running PDF Workspace");
