@@ -416,6 +416,32 @@ mod tests {
         })).expect("document open should succeed");
         assert_eq!(opened.get("lastPage").and_then(serde_json::Value::as_u64), Some(2));
 
+        let first_path = root.join("first.pdf");
+        let second_path = root.join("second.pdf");
+        std::fs::write(&first_path, b"%PDF-1.7\\nffi duplicate fixture").unwrap();
+        std::fs::write(&second_path, b"%PDF-1.7\\nffi duplicate fixture").unwrap();
+        let first = execute(&core, json!({
+            "action":"documents.register",
+            "payload":{"path":first_path,"fileName":"first.pdf"}
+        })).unwrap();
+        let second = execute(&core, json!({
+            "action":"documents.register",
+            "payload":{"path":second_path,"fileName":"second.pdf"}
+        })).unwrap();
+        let first_id = first.get("id").and_then(serde_json::Value::as_str).unwrap();
+        let second_id = second.get("id").and_then(serde_json::Value::as_str).unwrap();
+        let fingerprint = execute(&core, json!({
+            "action":"documents.fingerprint",
+            "payload":{"id":first_id}
+        })).unwrap();
+        assert_eq!(fingerprint.get("contentHash").and_then(serde_json::Value::as_str).unwrap().len(), 64);
+        let duplicates = execute(&core, json!({
+            "action":"documents.findDuplicates",
+            "payload":{"id":first_id}
+        })).unwrap();
+        assert_eq!(duplicates.as_array().unwrap().len(), 1);
+        assert_eq!(duplicates[0].get("id").and_then(serde_json::Value::as_str), Some(second_id));
+
         let unknown = execute(&core, json!({"action":"not.real"}));
         assert!(unknown.is_err());
 
