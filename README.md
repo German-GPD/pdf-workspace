@@ -135,6 +135,7 @@ Progress is a manual project indicator, not an automated code-coverage or task-c
 
 ### Сайт и загрузки
 
+- **Rust Core API:** [документация ядра](docs/CORE_API.md).
 - **Сайт:** исходники находятся в [web/](web/). Для публикации включите GitHub Pages через **Settings → Pages → GitHub Actions**.
 - **Скачать Windows-установщик (.exe):** [PDF-Workspace-setup.exe](https://github.com/German-GPD/pdf-workspace/releases/latest/download/PDF-Workspace-setup.exe) — ссылка активируется после первого подписанного релиза.
 - **Все версии:** [GitHub Releases](https://github.com/German-GPD/pdf-workspace/releases).
@@ -223,6 +224,7 @@ La arquitectura es preliminar. La compatibilidad, las licencias de dependencias 
 
 **20% completado · MVP funcional inicial · versión 0.2.0.** El 70% está reservado para el punto de control BETA y solo se alcanzará cuando el propietario del proyecto confirme que la aplicación funciona bien y apruebe el estado beta. Ya funcionan el visor PDF, la búsqueda de texto en el documento, las anotaciones con lápiz y resaltador, el guardado local de anotaciones y la exportación de una copia PDF. El primer instalador firmado se publicará en GitHub Releases después de configurar la clave de firma.
 
+- [API del núcleo Rust](docs/CORE_API.md)
 - [API del núcleo Rust](docs/CORE_API.md)
 - [Código del sitio](web/)
 - [Descargar instalador Windows (.exe)](https://github.com/German-GPD/pdf-workspace/releases/latest/download/PDF-Workspace-setup.exe) — disponible tras la primera versión firmada.
