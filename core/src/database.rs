@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use crate::error::{CoreError, CoreResult};
 
-const CURRENT_SCHEMA_VERSION: i64 = 3;
+const CURRENT_SCHEMA_VERSION: i64 = 4;
 
 pub struct Database {
     connection: Connection,
@@ -163,6 +163,34 @@ impl Database {
                 [crate::now_unix()],
             )?;
             tx.pragma_update(None, "user_version", 3)?;
+            tx.commit()?;
+        }
+
+        let version: i64 = self.connection.pragma_query_value(
+            None,
+            "user_version",
+            |row| row.get(0),
+        )?;
+
+        if version < 4 {
+            let tx = self.connection.transaction()?;
+            tx.execute_batch(
+                "CREATE TABLE notes (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                    page INTEGER NOT NULL CHECK (page >= 1),
+                    title TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL
+                );
+                CREATE INDEX idx_notes_document_page ON notes(document_id, page);"
+            )?;
+            tx.execute(
+                "INSERT INTO schema_migrations(version, applied_at) VALUES (4, ?1)",
+                [crate::now_unix()],
+            )?;
+            tx.pragma_update(None, "user_version", 4)?;
             tx.commit()?;
         }
 
