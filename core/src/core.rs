@@ -176,8 +176,9 @@ impl Core {
 
         let original_name = source.file_name().and_then(|value| value.to_str()).unwrap_or("document.pdf");
         let safe_name: String = original_name.chars()
-            .map(|character| if character.is_control() || ['<', '>', ':', '"', '/', '\\\\', '|', '?', '*'].contains(&character) { '_' } else { character })
+            .map(|character| if character.is_control() || ['<', '>', ':', '"', '/', '\\', '|', '?', '*'].contains(&character) { '_' } else { character })
             .collect();
+        let stored_name = safe_name.clone();
         let unique_name = format!("{}-{}", uuid::Uuid::new_v4(), safe_name);
         let library_root = self.root.join("library");
         std::fs::create_dir_all(&library_root)?;
@@ -196,7 +197,7 @@ impl Core {
         let destination_string = destination.to_string_lossy().into_owned();
         let registration = self.register_document(
             &destination_string,
-            original_name,
+            &stored_name,
             Some(file_size),
             None,
         ).and_then(|document| self.set_document_in_library(&document.id, true));
