@@ -1,7 +1,6 @@
 use serde::Serialize;
 use std::fs;
 use std::path::PathBuf;
-use tauri::{AppHandle, Manager};
 
 const WORKSPACE_DIRECTORIES: [&str; 4] = ["library", "annotations", "backups", "cache"];
 
@@ -21,12 +20,6 @@ pub struct WorkspaceInfo {
     pub directories: Vec<WorkspaceDirectory>,
 }
 
-fn app_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    app.path()
-        .app_data_dir()
-        .map_err(|error| format!("Could not resolve application data directory: {error}"))
-}
-
 fn workspace_info_from(root: PathBuf) -> WorkspaceInfo {
     let directories = WORKSPACE_DIRECTORIES
         .iter()
@@ -44,16 +37,14 @@ fn workspace_info_from(root: PathBuf) -> WorkspaceInfo {
     }
 }
 
-/// Returns the canonical application data paths without creating or modifying files.
-pub fn get_info(app: &AppHandle) -> Result<WorkspaceInfo, String> {
-    Ok(workspace_info_from(app_data_dir(app)?))
+/// Returns canonical application data paths without creating or modifying files.
+pub fn get_info(root: PathBuf) -> WorkspaceInfo {
+    workspace_info_from(root)
 }
 
-/// Creates only the known application-owned directories under Tauri's app-data location.
-/// No user-provided path is accepted by this operation.
-pub fn initialize(app: &AppHandle) -> Result<WorkspaceInfo, String> {
-    let root = app_data_dir(app)?;
-
+/// Creates only known application-owned directories under the supplied app-data root.
+/// The Tauri adapter is responsible for resolving this root; no user path is accepted here.
+pub fn initialize(root: PathBuf) -> Result<WorkspaceInfo, String> {
     fs::create_dir_all(&root)
         .map_err(|error| format!("Could not create application data directory: {error}"))?;
 
