@@ -457,13 +457,13 @@ impl Core {
     }
 
     pub fn mark_document_opened(&self, id: &str, page: u32, zoom: f64) -> CoreResult<RecentDocument> {
-        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
-        documents::mark_opened(db.connection(), id, page, zoom)
+        let mut db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        db.transaction(|transaction| documents::mark_opened(transaction, id, page, zoom))
     }
 
     pub fn update_reading_position(&self, id: &str, page: u32, zoom: f64) -> CoreResult<RecentDocument> {
-        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
-        documents::update_position(db.connection(), id, page, zoom)
+        let mut db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        db.transaction(|transaction| documents::update_position(transaction, id, page, zoom))
     }
 
     pub fn list_recent_documents(&self, limit: u32) -> CoreResult<Vec<RecentDocument>> {
@@ -488,8 +488,8 @@ impl Core {
     }
 
     pub fn clear_recent_documents(&self) -> CoreResult<()> {
-        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
-        documents::clear_recent(db.connection())
+        let mut db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        db.transaction(|transaction| documents::clear_recent(transaction))
     }
 
     pub fn create_backup(&self) -> CoreResult<String> {
