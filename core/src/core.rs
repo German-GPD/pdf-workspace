@@ -27,6 +27,60 @@ fn sha256_file(path: &Path) -> CoreResult<String> {
     Ok(format!("{:x}", hasher.finalize()))
 }
 
+fn recover_managed_trash(root: &Path, connection: &rusqlite::Connection) -> CoreResult<()> {
+    let trash_root = root.join("cache").join("trash");
+    if !trash_root.exists() {
+        return Ok(());
+    }
+    let library_root = root.join("library").canonicalize()?;
+
+    for entry in std::fs::read_dir(&trash_root)? {
+        let entry = entry?;
+        if !entry.file_type()?.is_file() {
+            continue;
+        }
+        let trash_path = entry.path();
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        let bytes = name.as_bytes();
+        if bytes.len() < 74 || bytes.get(36) != Some(&b'-') || bytes.get(73) != Some(&b'-') {
+            continue;
+        }
+        let document_id = &name[..36];
+        if uuid::Uuid::parse_str(document_id).is_err()
+            || uuid::Uuid::parse_str(&name[37..73]).is_err()
+        {
+            continue;
+        }
+
+        let Some(document) = documents::get(connection, document_id)? else {
+            std::fs::remove_file(&trash_path)?;
+            continue;
+        };
+        let original = Path::new(&document.path);
+        let Some(file_name) = original.file_name() else {
+            continue;
+        };
+        let Some(parent) = original.parent() else {
+            continue;
+        };
+        let Ok(parent) = parent.canonicalize() else {
+            continue;
+        };
+        if !parent.starts_with(&library_root) {
+            continue;
+        }
+
+        let destination = parent.join(file_name);
+        if destination.exists() {
+            std::fs::remove_file(&trash_path)?;
+        } else {
+            std::fs::rename(&trash_path, &destination)?;
+        }
+    }
+    Ok(())
+}
+
 pub struct Core {
     root: PathBuf,
     database: Mutex<Database>,
@@ -37,6 +91,7 @@ impl Core {
         let root = root.as_ref().to_path_buf();
         let info = workspace::initialize(root.clone())?;
         let database = Database::open(Path::new(&info.database_path))?;
+        recover_managed_trash(&root, database.connection())?;
         Ok(Self {
             root,
             database: Mutex::new(database),
@@ -310,7 +365,7 @@ impl Core {
             }
             let trash_root = self.root.join("cache").join("trash");
             std::fs::create_dir_all(&trash_root)?;
-            let trash_path = trash_root.join(format!("{}-{}", uuid::Uuid::new_v4(), file_name.to_string_lossy()));
+            let trash_path = trash_root.join(format!("{}-{}-{}", id, uuid::Uuid::new_v4(), file_name.to_string_lossy()));
             std::fs::rename(&canonical_candidate, &trash_path)?;
             Some((canonical_candidate, trash_path))
         } else {
