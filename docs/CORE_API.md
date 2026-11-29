@@ -90,6 +90,7 @@ Supported actions:
 | `documents.clearRecent` | none | null |
 | `documents.remove` | `id` | null |
 | `library.importPdf` | `path`, optional `pageCount` | Validates, atomically copies a PDF into managed storage, and registers it |
+| `library.removeManagedPdf` | `id` | Removes only a managed copy; the original source file is never deleted |
 | `library.listDocuments` | optional `query` | Documents marked as in-library |
 | `library.setDocumentMembership` | `id`, `inLibrary` | Updated document |
 | `library.createCollection` | `name`, optional `description` | Collection |
@@ -212,7 +213,7 @@ The first import preserves document paths, names, recent timestamps, library mem
 
 ## Current limitations
 
-- Managed PDF import validates the file extension and PDF header, copies from an already-open source handle to a temporary file, verifies the copied size, atomically renames it into the app-owned library, and registers metadata in a SQLite transaction. If registration fails, the copied file is removed. PDF parsing, page rendering, text extraction, and annotated-PDF export remain in the TypeScript/PDF.js/PDF-lib frontend. The core stores structured annotations, bookmarks, and notes but does not parse PDF page content.
+- Managed PDF import validates the file extension and PDF header, copies from an already-open source handle to a temporary file, verifies the copied size, atomically renames it into the app-owned library, and registers metadata in a SQLite transaction. If registration fails, the copied file is removed. Managed deletion moves the copy into a private trash staging area before the database transaction; on transaction failure the file is restored. External source files are rejected. PDF parsing, page rendering, text extraction, and annotated-PDF export remain in the TypeScript/PDF.js/PDF-lib frontend. The core stores structured annotations, bookmarks, and notes but does not parse PDF page content.
 - A reusable C ABI handle is implemented for native hosts; the convenience one-shot JSON call still opens the database for each request.
 - There is no C# host wired to the native library yet.
 - Database backup creation, integrity verification, guarded restore with a pre-restore safety snapshot, and bounded retention cleanup are implemented in code; they still require authorized verification.
