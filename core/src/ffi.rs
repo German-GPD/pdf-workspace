@@ -82,6 +82,10 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
             number_u32(&payload, "page", Some(1))?,
             payload.get("zoom").and_then(Value::as_f64).unwrap_or(1.0),
         ).map_err(|e| e.to_string())?),
+        "library.removeManagedPdf" => {
+            core.remove_managed_pdf(&string(&payload, "id")?).map_err(|e| e.to_string())?;
+            Ok(Value::Null)
+        },
         "library.importPdf" => to_json(core.import_pdf_into_library(
             &string(&payload, "path")?,
             payload.get("pageCount").and_then(Value::as_u64).and_then(|value| u32::try_from(value).ok()),
