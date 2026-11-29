@@ -23,7 +23,7 @@ pub(crate) fn response_error(error: &str) -> *mut c_char {
 }
 
 fn to_json<T: Serialize>(value: T) -> Result<Value, String> {
-    to_json(value).map_err(|error| error.to_string())
+    serde_json::to_value(value).map_err(|error| error.to_string())
 }
 
 fn required<'a>(payload: &'a Value, key: &str) -> Result<&'a Value, String> {
