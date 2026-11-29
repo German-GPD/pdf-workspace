@@ -1,0 +1,180 @@
+use rusqlite::{Connection, OptionalExtension};
+use std::path::Path;
+use std::time::Duration;
+
+use crate::error::{CoreError, CoreResult};
+
+const CURRENT_SCHEMA_VERSION: i64 = 2;
+
+pub struct Database {
+    connection: Connection,
+}
+
+impl Database {
+    pub fn open(path: &Path) -> CoreResult<Self> {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+
+        let connection = Connection::open(path)?;
+        connection.busy_timeout(Duration::from_secs(5))?;
+        connection.pragma_update(None, "foreign_keys", "ON")?;
+        connection.pragma_update(None, "journal_mode", "WAL")?;
+        connection.pragma_update(None, "synchronous", "NORMAL")?;
+
+        let mut database = Self { connection };
+        database.migrate()?;
+        Ok(database)
+    }
+
+    pub fn in_memory() -> CoreResult<Self> {
+        let connection = Connection::open_in_memory()?;
+        connection.pragma_update(None, "foreign_keys", "ON")?;
+        let mut database = Self { connection };
+        database.migrate()?;
+        Ok(database)
+    }
+
+    fn migrate(&mut self) -> CoreResult<()> {
+        self.connection.execute_batch(
+            "CREATE TABLE IF NOT EXISTS schema_migrations (
+                version INTEGER PRIMARY KEY,
+                applied_at INTEGER NOT NULL
+            );"
+        )?;
+
+        let version: i64 = self.connection.pragma_query_value(
+            None,
+            "user_version",
+            |row| row.get(0),
+        )?;
+
+        if version > CURRENT_SCHEMA_VERSION {
+            return Err(CoreError::InvalidInput(format!(
+                "Database schema version {version} is newer than supported version {CURRENT_SCHEMA_VERSION}"
+            )));
+        }
+
+        if version < 1 {
+            let tx = self.connection.transaction()?;
+            tx.execute_batch(
+                "CREATE TABLE documents (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    path TEXT NOT NULL UNIQUE,
+                    file_name TEXT NOT NULL,
+                    file_size INTEGER,
+                    page_count INTEGER,
+                    added_at INTEGER NOT NULL,
+                    last_opened_at INTEGER,
+                    is_favorite INTEGER NOT NULL DEFAULT 0 CHECK (is_favorite IN (0, 1))
+                );
+
+                CREATE TABLE recent_documents (
+                    document_id TEXT PRIMARY KEY NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                    opened_at INTEGER NOT NULL,
+                    last_page INTEGER NOT NULL DEFAULT 1 CHECK (last_page >= 1),
+                    zoom REAL NOT NULL DEFAULT 1.0 CHECK (zoom > 0)
+                );
+
+                CREATE TABLE collections (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                    description TEXT,
+                    created_at INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL
+                );
+
+                CREATE TABLE collection_documents (
+                    collection_id TEXT NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+                    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                    added_at INTEGER NOT NULL,
+                    PRIMARY KEY (collection_id, document_id)
+                );
+
+                CREATE TABLE bookmarks (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                    page INTEGER NOT NULL CHECK (page >= 1),
+                    label TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                );
+
+                CREATE TABLE annotations (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                    page INTEGER NOT NULL CHECK (page >= 1),
+                    kind TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL
+                );
+
+                CREATE TABLE settings (
+                    key TEXT PRIMARY KEY NOT NULL,
+                    value_json TEXT NOT NULL,
+                    updated_at INTEGER NOT NULL
+                );"
+            )?;
+            tx.execute(
+                "INSERT INTO schema_migrations(version, applied_at) VALUES (1, ?1)",
+                [crate::now_unix()],
+            )?;
+            tx.pragma_update(None, "user_version", 1)?;
+            tx.commit()?;
+        }
+
+        let version: i64 = self.connection.pragma_query_value(
+            None,
+            "user_version",
+            |row| row.get(0),
+        )?;
+
+        if version < 2 {
+            let tx = self.connection.transaction()?;
+            tx.execute_batch(
+                "CREATE INDEX idx_documents_last_opened ON documents(last_opened_at DESC);
+                 CREATE INDEX idx_recent_opened ON recent_documents(opened_at DESC);
+                 CREATE INDEX idx_bookmarks_document_page ON bookmarks(document_id, page);
+                 CREATE INDEX idx_annotations_document_page ON annotations(document_id, page);
+                 CREATE INDEX idx_collection_documents_document ON collection_documents(document_id);"
+            )?;
+            tx.execute(
+                "INSERT INTO schema_migrations(version, applied_at) VALUES (2, ?1)",
+                [crate::now_unix()],
+            )?;
+            tx.pragma_update(None, "user_version", 2)?;
+            tx.commit()?;
+        }
+
+        Ok(())
+    }
+
+    pub fn schema_version(&self) -> CoreResult<i64> {
+        Ok(self.connection.pragma_query_value(None, "user_version", |row| row.get(0))?)
+    }
+
+    pub(crate) fn connection(&self) -> &Connection {
+        &self.connection
+    }
+
+    pub(crate) fn connection_mut(&mut self) -> &mut Connection {
+        &mut self.connection
+    }
+
+    pub fn integrity_check(&self) -> CoreResult<String> {
+        let result: String = self.connection.query_row(
+            "PRAGMA integrity_check",
+            [],
+            |row| row.get(0),
+        )?;
+        Ok(result)
+    }
+
+    pub fn setting_json(&self, key: &str) -> CoreResult<Option<String>> {
+        Ok(self.connection.query_row(
+            "SELECT value_json FROM settings WHERE key = ?1",
+            [key],
+            |row| row.get(0),
+        ).optional()?)
+    }
+}
