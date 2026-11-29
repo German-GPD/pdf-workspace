@@ -329,15 +329,16 @@ mod tests {
             "pdf-workspace-invalid-schema-{}.sqlite3",
             uuid::Uuid::new_v4()
         ));
+        {
+            let _database = Database::open(&path).unwrap();
+        }
         let connection = Connection::open(&path).unwrap();
-        connection.execute_batch(
-            "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL);
-             INSERT INTO schema_migrations(version, applied_at) VALUES (4, 1);
-             PRAGMA user_version = 4;"
-        ).unwrap();
+        connection.execute("DELETE FROM schema_migrations WHERE version = 3", []).unwrap();
         drop(connection);
 
         assert!(Database::open(&path).is_err());
         let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_file(path.with_extension("sqlite3-wal"));
+        let _ = std::fs::remove_file(path.with_extension("sqlite3-shm"));
     }
 }
