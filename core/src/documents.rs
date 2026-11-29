@@ -157,10 +157,11 @@ pub fn relocate(connection: &Connection, id: &str, new_path: &str, new_file_name
     {
         return Err(CoreError::InvalidInput("Relocated document must point to an existing PDF file".into()));
     }
+    let file_size = std::fs::metadata(&resolved)?.len().min(i64::MAX as u64) as i64;
     let new_path = resolved.to_string_lossy().into_owned();
     let changed = connection.execute(
-        "UPDATE documents SET path = ?2, file_name = ?3 WHERE id = ?1",
-        params![id, new_path, new_file_name],
+        "UPDATE documents SET path = ?2, file_name = ?3, file_size = ?4, content_hash = NULL WHERE id = ?1",
+        params![id, new_path, new_file_name, file_size],
     )?;
     if changed == 0 {
         return Err(CoreError::NotFound(format!("Document '{id}'")));
