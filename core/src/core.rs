@@ -660,6 +660,23 @@ mod tests {
     }
 
     #[test]
+    fn relocate_requires_an_existing_pdf_and_stores_canonical_path() {
+        let root = std::env::temp_dir().join(format!("pdf-workspace-relocate-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let core = Core::open(root.join("workspace")).unwrap();
+        let document = core.register_document("missing.pdf", "missing.pdf", None, None).unwrap();
+        assert!(core.relocate_document(&document.id, "still-missing.pdf", "still-missing.pdf").is_err());
+
+        let actual = root.join("moved.pdf");
+        std::fs::write(&actual, b"%PDF-1.7\\n").unwrap();
+        let relocated = core.relocate_document(&document.id, actual.to_str().unwrap(), "moved.pdf").unwrap();
+        assert_eq!(relocated.path, actual.canonicalize().unwrap().to_string_lossy());
+
+        drop(core);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn managed_pdf_import_copies_and_registers_only_pdf_files() {
         let root = std::env::temp_dir().join(format!("pdf-workspace-import-{}", Uuid::new_v4()));
         std::fs::create_dir_all(&root).unwrap();
