@@ -211,7 +211,7 @@ This is an interop example, not a compiled or verified C# host. The native libra
 
 The current Tauri frontend still uses localStorage for its live UI state. On desktop startup it sends a snapshot of the existing recent list, library list, annotation groups, and theme to `migration.importLegacy`.
 
-The core imports the snapshot in one SQLite transaction and writes a migration marker only after success. Repeated calls return `alreadyImported: true`. The original localStorage values are not deleted or rewritten by this migration.
+The core validates the snapshot shape, imports it in one SQLite transaction, and writes a migration marker only after success. Empty or malformed snapshots are rejected without consuming the one-time marker. Repeated calls return `alreadyImported: true`. The original localStorage values are not deleted or rewritten by this migration.
 
 The first import preserves document paths, names, recent timestamps, library membership, annotation payloads, and the theme. It does not import notes or bookmarks because the previous MVP did not store those records. It does not yet move PDF file bytes into managed storage.
 
