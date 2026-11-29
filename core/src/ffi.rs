@@ -130,14 +130,6 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
         "library.listCollectionDocuments" => to_json(core.list_collection_documents(
             &string(&payload, "collectionId")?,
         ).map_err(|e| e.to_string())?),
-        "library.listCollectionDocuments" => to_json(core.list_collection_documents(
-            &string(&payload, "collectionId")?,
-        ).map_err(|e| e.to_string())?),
-        "library.updateCollection" => to_json(core.update_collection(
-            &string(&payload, "id")?,
-            &string(&payload, "name")?,
-            optional_string(&payload, "description")?.as_deref(),
-        ).map_err(|e| e.to_string())?),
         "library.addDocument" => {
             core.add_document_to_collection(
                 &string(&payload, "collectionId")?,
