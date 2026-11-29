@@ -33,6 +33,116 @@ impl Core {
         Ok(info)
     }
 
+    pub fn import_legacy_data(&self, data: &serde_json::Value) -> CoreResult<crate::models::LegacyImportReport> {
+        use rusqlite::params;
+        use crate::models::LegacyImportReport;
+
+        let mut db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        db.transaction(|transaction| {
+            const IMPORT_MARKER: &str = "migration.localStorage.v1";
+            if settings::get(transaction, IMPORT_MARKER)?.is_some() {
+                return Ok(LegacyImportReport {
+                    already_imported: true,
+                    recent_documents: 0,
+                    library_documents: 0,
+                    annotations: 0,
+                    skipped_items: 0,
+                });
+            }
+
+            let mut report = LegacyImportReport {
+                already_imported: false,
+                recent_documents: 0,
+                library_documents: 0,
+                annotations: 0,
+                skipped_items: 0,
+            };
+
+            let timestamp = |value: Option<&serde_json::Value>| -> i64 {
+                value.and_then(serde_json::Value::as_i64)
+                    .map(|milliseconds| if milliseconds > 10_000_000_000 { milliseconds / 1000 } else { milliseconds })
+                    .filter(|seconds| *seconds > 0)
+                    .unwrap_or_else(crate::now_unix)
+            };
+
+            if let Some(items) = data.get("recent").and_then(serde_json::Value::as_array) {
+                for item in items {
+                    let path = item.get("path").and_then(serde_json::Value::as_str).unwrap_or("").trim();
+                    let name = item.get("name").and_then(serde_json::Value::as_str).unwrap_or("").trim();
+                    if path.is_empty() || name.is_empty() {
+                        report.skipped_items += 1;
+                        continue;
+                    }
+                    let document = documents::register(transaction, path, name, None, None)?;
+                    let opened_at = timestamp(item.get("openedAt"));
+                    transaction.execute(
+                        "UPDATE documents SET last_opened_at = ?2 WHERE id = ?1",
+                        params![document.id, opened_at],
+                    )?;
+                    transaction.execute(
+                        "INSERT INTO recent_documents(document_id, opened_at, last_page, zoom)
+                         VALUES (?1, ?2, 1, 1.0)
+                         ON CONFLICT(document_id) DO UPDATE SET opened_at = MAX(opened_at, excluded.opened_at)",
+                        params![document.id, opened_at],
+                    )?;
+                    report.recent_documents += 1;
+                }
+            }
+
+            if let Some(items) = data.get("library").and_then(serde_json::Value::as_array) {
+                for item in items {
+                    let path = item.get("path").and_then(serde_json::Value::as_str).unwrap_or("").trim();
+                    let name = item.get("name").and_then(serde_json::Value::as_str).unwrap_or("").trim();
+                    if path.is_empty() || name.is_empty() {
+                        report.skipped_items += 1;
+                        continue;
+                    }
+                    let document = documents::register(transaction, path, name, None, None)?;
+                    documents::set_in_library(transaction, &document.id, true)?;
+                    report.library_documents += 1;
+                }
+            }
+
+            if let Some(groups) = data.get("annotations").and_then(serde_json::Value::as_array) {
+                for group in groups {
+                    let path = group.get("path").and_then(serde_json::Value::as_str).unwrap_or("").trim();
+                    let name = group.get("name").and_then(serde_json::Value::as_str).unwrap_or("").trim();
+                    let Some(items) = group.get("items").and_then(serde_json::Value::as_array) else {
+                        report.skipped_items += 1;
+                        continue;
+                    };
+                    if path.is_empty() || name.is_empty() {
+                        report.skipped_items += items.len() as u32;
+                        continue;
+                    }
+                    let document = documents::register(transaction, path, name, None, None)?;
+                    for markup in items {
+                        let Some(page) = markup.get("page").and_then(serde_json::Value::as_u64)
+                            .and_then(|value| u32::try_from(value).ok()) else {
+                                report.skipped_items += 1;
+                                continue;
+                            };
+                        let kind = markup.get("tool").and_then(serde_json::Value::as_str).unwrap_or("pen");
+                        let payload = serde_json::json!({
+                            "color": markup.get("color").cloned().unwrap_or(serde_json::Value::Null),
+                            "size": markup.get("size").cloned().unwrap_or(serde_json::Value::Null),
+                            "points": markup.get("points").cloned().unwrap_or(serde_json::Value::Array(Vec::new()))
+                        });
+                        annotations::save_annotation(transaction, &document.id, page, kind, &payload)?;
+                        report.annotations += 1;
+                    }
+                }
+            }
+
+            if let Some(theme) = data.get("theme").and_then(serde_json::Value::as_str) {
+                settings::set(transaction, "appearance.theme", &serde_json::Value::String(theme.to_string()))?;
+            }
+
+            settings::set(transaction, IMPORT_MARKER, &serde_json::Value::Bool(true))?;
+            Ok(report)
+        })
+    }
+
     pub fn integrity_check(&self) -> CoreResult<String> {
         self.database
             .lock()
