@@ -72,13 +72,13 @@ The current frontend is intentionally small and mostly centralized in `app/src/m
 | Layer | Current implementation | Notes |
 |---|---|---|
 | Desktop shell | Tauri 2 | Native desktop window and plugin integration |
-| Backend language | Rust | Current Rust entry point registers Tauri plugins; custom domain commands are not yet organized into modules |
+| Backend language | Rust | Standalone `core/` crate with domain services, SQLite persistence, migrations, and JSON/C ABI; Tauri adapter delegates to it |
 | Windows web runtime | WebView2 | Used by the Windows Tauri desktop application |
 | Frontend | TypeScript + Vite | Current UI uses browser DOM APIs and CSS; no Vue framework is configured |
 | PDF rendering | PDF.js (`pdfjs-dist`) | Loads and renders PDF pages |
 | PDF export | PDF-lib (`pdf-lib`) | Used for producing annotated PDF copies |
 | Annotation display | Canvas | Overlay for pen and highlighter strokes |
-| Local persistence | Browser localStorage and Tauri filesystem APIs | Recent items, library entries, and annotation data; persistence is not yet unified in a database |
+| Local persistence | SQLite in Rust Core + existing localStorage UI state | Core owns structured records; frontend currently imports legacy data but has not fully switched reads/writes to core commands |
 | Build tooling | Cargo + Vite + Tauri CLI | Configured in the application package |
 
 The dependency manifest currently includes Tauri API plugins for dialog, filesystem, updater, and process operations. The Rust application registers dialog, filesystem, persisted-scope, updater, and process plugins.
@@ -98,28 +98,31 @@ The following functionality is present in the 0.2.0 codebase and is described as
 - Switch between light and dark appearance.
 - Check for application updates through the Tauri updater integration.
 
-The current data model is lightweight. Recent documents, library entries, and annotations use localStorage; opening and reading desktop files use Tauri filesystem APIs. There is no SQLite dependency in the current package manifests.
+The current data model is lightweight. Recent documents, library entries, and annotations use localStorage; opening and reading desktop files use Tauri filesystem APIs. SQLite is a dependency of the standalone Rust core crate; the frontend still has legacy localStorage access until the UI integration stage.
 
-## 5. Initial Rust core foundation
+## 5. Rust core foundation
 
 The repository now contains a standalone Rust library crate at `core/`, separate from the current Tauri desktop adapter.
 
-- `core/src/workspace.rs` contains framework-independent workspace metadata and directory initialization.
-- `core/src/lib.rs` exposes the Rust API and a small C ABI for core version retrieval, workspace initialization via JSON, and freeing returned strings.
-- `core/include/pdf_workspace_core.h` documents the C ABI for native callers.
-- The current Tauri application consumes the core through a local Cargo path dependency and a thin adapter in `app/src-tauri/src/commands/workspace.rs`.
-- The desktop frontend invokes workspace initialization at startup. The core creates only its known app-owned directories: `library`, `annotations`, `backups`, and `cache`.
-- The C ABI is intended as a future integration boundary for a C# / WebView2 host. No C# host has been added or connected yet.
+- `core/src/database.rs` owns SQLite initialization, schema versions 1–3, WAL configuration, integrity checks, and consistent database snapshots.
+- `core/src/documents.rs` manages document records, recent history, favorites, relocation, and library membership.
+- `core/src/library.rs` manages collections and their document membership.
+- `core/src/annotations.rs` manages annotation records and bookmarks.
+- `core/src/settings.rs` persists JSON settings.
+- `core/src/core.rs` exposes the `Core` facade and imports legacy localStorage data in a single transaction.
+- `core/src/ffi.rs` exposes a JSON action dispatcher and C ABI; `core/include/pdf_workspace_core.h` documents the native contract.
+- Tauri consumes the crate through a local Cargo dependency. `core_execute` is the generic desktop IPC bridge.
+- Desktop startup initializes SQLite and imports recent documents, library entries, annotations, and theme once. The source localStorage entries are not deleted.
 
-This is a foundation, not a complete core. Database storage, document indexing, PDF operations, settings, and update services remain future work.
+The Rust core now owns structured local data. PDF parsing/rendering, text extraction, and annotated-PDF export remain in PDF.js/PDF-lib. The UI still uses localStorage for its live reads and writes until a separate cutover is implemented. The C# host is not yet connected.
 
 ## 6. Current boundaries and known architectural debt
 
 These are deliberate targets for stabilization and refactoring, not claims that the current MVP already solves them.
 
 1. **Frontend modularity:** application behavior is concentrated in `main.ts`; separate modules are needed for PDF rendering, search, annotations, library/history, settings, and updater behavior.
-2. **Persistence:** localStorage is simple but is not a robust long-term data layer for a growing library. A database choice and migration strategy remain open.
-3. **Rust domain layer:** workspace metadata and initialization now live in a standalone crate; document, PDF, settings, and update services still need to be designed and separated.
+2. **Persistence cutover:** SQLite and the legacy import now exist, but the UI still reads and writes localStorage. The frontend must switch to the Rust API before SQLite becomes the sole source of truth.
+3. **Rust domain layer:** documents, library, annotations, bookmarks, settings, and workspace services exist. PDF processing, updater integration, file watching, and broader recovery workflows remain outside the core.
 4. **Error handling:** file access, malformed PDFs, export failures, and interrupted operations need systematic handling and recovery.
 5. **Document identity:** path-based local keys need a more resilient strategy for renamed, moved, or duplicated files.
 6. **Testing:** automated and manual coverage must be expanded before any BETA claim.
