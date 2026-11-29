@@ -18,7 +18,7 @@ pub struct Core {
 impl Core {
     pub fn open(root: impl AsRef<Path>) -> CoreResult<Self> {
         let root = root.as_ref().to_path_buf();
-        let info = workspace::initialize(root.clone()).map_err(CoreError::InvalidInput)?;
+        let info = workspace::initialize(root.clone())?;
         let database = Database::open(Path::new(&info.database_path))?;
         Ok(Self {
             root,
