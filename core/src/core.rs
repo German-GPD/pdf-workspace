@@ -369,4 +369,43 @@ mod tests {
         drop(core);
         std::fs::remove_dir_all(root).expect("test workspace should be removable");
     }
+
+    #[test]
+    fn legacy_local_storage_import_is_atomic_and_idempotent() {
+        let root = std::env::temp_dir().join(format!("pdf-workspace-core-{}", Uuid::new_v4()));
+        let core = Core::open(&root).expect("core should initialize");
+        let legacy = json!({
+            "recent": [
+                {"name":"notes.pdf","path":"C:/Docs/notes.pdf","openedAt":1_800_000_000_000_i64}
+            ],
+            "library": [
+                {"name":"notes.pdf","path":"C:/Docs/notes.pdf","addedAt":1_800_000_000_000_i64},
+                {"name":"book.pdf","path":"C:/Docs/book.pdf","addedAt":1_800_000_000_000_i64}
+            ],
+            "annotations": [
+                {
+                    "name":"notes.pdf",
+                    "path":"C:/Docs/notes.pdf",
+                    "items":[
+                        {"page":2,"tool":"pen","color":"#ff0000","size":3,"points":[{"x":0.2,"y":0.4}]}
+                    ]
+                }
+            ],
+            "theme":"dark"
+        });
+
+        let first = core.import_legacy_data(&legacy).expect("legacy data should import");
+        assert_eq!(first.recent_documents, 1);
+        assert_eq!(first.library_documents, 2);
+        assert_eq!(first.annotations, 1);
+        assert_eq!(core.list_library_documents(None).unwrap().len(), 2);
+
+        let second = core.import_legacy_data(&legacy).expect("second import should be safe");
+        assert!(second.already_imported);
+        assert_eq!(core.list_library_documents(None).unwrap().len(), 2);
+
+        drop(core);
+        std::fs::remove_dir_all(root).expect("test workspace should be removable");
+    }
+
 }
