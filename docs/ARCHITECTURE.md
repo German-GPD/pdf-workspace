@@ -104,7 +104,7 @@ The current data model is lightweight. Recent documents, library entries, and an
 
 The repository now contains a standalone Rust library crate at `core/`, separate from the current Tauri desktop adapter.
 
-- `core/src/database.rs` owns SQLite initialization, schema versions 1–3, WAL configuration, integrity checks, and consistent database snapshots.
+- `core/src/database.rs` owns SQLite initialization, schema versions 1–4, WAL configuration, integrity checks, and consistent database snapshots.
 - `core/src/documents.rs` manages document records, recent history, favorites, relocation, and library membership.
 - `core/src/library.rs` manages collections and their document membership.
 - `core/src/annotations.rs` manages annotation records and bookmarks.
@@ -159,13 +159,13 @@ app/
 ### Current
 - Structured records for documents, recent history, library membership, collections, annotations, bookmarks, and settings are stored in SQLite by Rust Core.
 - The legacy localStorage snapshot is imported transactionally at desktop startup; the original localStorage values remain untouched.
-- The desktop UI now reads recent history and library membership from the Rust Core API and writes new history, library membership, and annotation changes to SQLite.
+- The desktop UI now reads recent history and library membership from the Rust Core API and writes new history, library membership, annotation changes, and theme settings to SQLite. The core also exposes first-class notes and bookmark APIs for the next UI feature stage.
 - PDF files remain in their source locations when opened; adding a file to the library copies it into the app-owned `library/` directory.
 - Desktop file access and PDF rendering still use Tauri filesystem APIs and PDF.js/PDF-lib.
 
 ### Planned
 - Add document fingerprinting and robust duplicate/move detection beyond explicit path relocation.
-- Complete backup restore, retention, and recovery workflows.
+- Verify backup restore, retention, and recovery workflows on supported Windows environments.
 - Add user-selected data locations only after path handling and migration behavior are specified.
 - Keep PDF bytes separate from structured metadata unless a managed-storage feature is explicitly approved.
 
@@ -209,7 +209,7 @@ The future application UI redesign is a separate project stage. The current fron
 
 - Whether and when to adopt Vue for the frontend.
 - Frontend module boundaries and state-management approach.
-- SQLite adoption, schema, and migration strategy.
+- Ongoing SQLite schema evolution and migration compatibility.
 - Robust document identity for moved or renamed files.
 - Annotation undo/redo and crash-recovery model.
 - Multi-document experience: tabs, split view, or both.
