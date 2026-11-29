@@ -37,30 +37,36 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 
 ## Stage 2 — Stabilize and modularize the existing MVP
 
-**Status: in progress — Rust core foundation started**
+**Status: in progress — Rust domain and SQLite services implemented; verification and frontend cutover remain**
 
 - [x] Create a standalone Rust core crate, independent from the Tauri desktop adapter.
 - [x] Add a thin Tauri command adapter and register workspace commands.
 - [x] Expose an initial C ABI for future native-host integration and document string ownership.
 - [x] Define app-owned local storage areas for library, annotations, backups, and cache.
 - [x] Initialize the Rust workspace storage from the desktop startup flow.
+- [x] Establish a standalone Rust core crate with domain modules and a shared JSON dispatcher.
 - [ ] Map the current `main.ts` responsibilities and identify safe module boundaries.
 - [ ] Separate PDF loading/rendering/navigation/search.
 - [ ] Separate annotation state, drawing, persistence, and export.
 - [ ] Separate recent documents and library behavior.
 - [ ] Separate appearance/settings and updater flows.
-- [ ] Define the long-term host boundary so the Rust core can later be called by the planned C# / WebView2 desktop host without coupling domain logic to Tauri.
+- [x] Define a C ABI and header for native C# / WebView2 host integration.
+- [x] Add a generic Tauri IPC bridge that delegates domain requests to the Rust core.
+- [ ] Build and verify the planned C# / WebView2 host when authorized.
 - [ ] Keep behavior unchanged while extracting modules.
 - [ ] Document manual verification scenarios; do not run them without authorization.
 - [ ] Owner review and acceptance.
 
 ## Stage 3 — Persistence and document model
 
-- [ ] Specify document identity and behavior for moved/renamed files.
-- [ ] Decide whether SQLite is appropriate for structured metadata.
-- [ ] Define schema, migrations, backup, and recovery strategy before implementation.
-- [ ] Plan migration from existing localStorage data.
-- [ ] Implement persistence only after the design is reviewed.
+- [x] Add stable generated document IDs and an explicit path-relocation operation.
+- [ ] Specify stronger identity behavior for moved/renamed files and duplicate files.
+- [x] Adopt SQLite through rusqlite for structured local metadata.
+- [x] Define schema and transactional migrations (versions 1–3).
+- [x] Add database integrity checks and consistent snapshot creation.
+- [x] Implement the first atomic, idempotent import from existing localStorage data.
+- [ ] Complete backup restore and retention policies.
+- [ ] Switch live frontend reads/writes from localStorage to the Rust API.
 - [ ] Owner review and acceptance.
 
 ## Stage 4 — PDF workspace improvements
