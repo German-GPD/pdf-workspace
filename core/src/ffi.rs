@@ -77,6 +77,13 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
             number_u32(&payload, "page", Some(1))?,
             payload.get("zoom").and_then(Value::as_f64).unwrap_or(1.0),
         ).map_err(|e| e.to_string())?),
+        "library.listDocuments" => to_json(core.list_library_documents(
+            optional_string(&payload, "query")?.as_deref(),
+        ).map_err(|e| e.to_string())?),
+        "library.setDocumentMembership" => to_json(core.set_document_in_library(
+            &string(&payload, "id")?,
+            required(&payload, "inLibrary")?.as_bool().ok_or("Field 'inLibrary' must be a boolean")?,
+        ).map_err(|e| e.to_string())?),
         "documents.relocate" => to_json(core.relocate_document(
             &string(&payload, "id")?,
             &string(&payload, "newPath")?,
