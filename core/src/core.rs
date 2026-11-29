@@ -73,7 +73,16 @@ fn recover_managed_trash(root: &Path, connection: &rusqlite::Connection) -> Core
 
         let destination = parent.join(file_name);
         if destination.exists() {
-            std::fs::remove_file(&trash_path)?;
+            if sha256_file(&destination)? == sha256_file(&trash_path)? {
+                std::fs::remove_file(&trash_path)?;
+            } else {
+                let conflict = trash_root.join(format!(
+                    "recovery-conflict-{}-{}",
+                    uuid::Uuid::new_v4(),
+                    name
+                ));
+                std::fs::rename(&trash_path, conflict)?;
+            }
         } else {
             std::fs::rename(&trash_path, &destination)?;
         }
@@ -877,6 +886,34 @@ mod tests {
         assert_eq!(relocated.path, actual.canonicalize().unwrap().to_string_lossy().into_owned());
 
         drop(core);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn startup_recovers_interrupted_managed_pdf_deletion() {
+        let root = std::env::temp_dir().join(format!("pdf-workspace-trash-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let workspace = root.join("workspace");
+        let source = root.join("source.pdf");
+        std::fs::write(&source, b"%PDF-1.7\\nrecovery fixture").unwrap();
+
+        let core = Core::open(&workspace).unwrap();
+        let imported = core.import_pdf_into_library(source.to_str().unwrap(), None).unwrap();
+        let original_path = Path::new(&imported.path).to_path_buf();
+        let document_id = imported.id.clone();
+        drop(core);
+
+        let trash_root = workspace.join("cache").join("trash");
+        std::fs::create_dir_all(&trash_root).unwrap();
+        let staged = trash_root.join(format!("{}-{}-{}", document_id, Uuid::new_v4(), "managed.pdf"));
+        std::fs::rename(&original_path, &staged).unwrap();
+
+        let reopened = Core::open(&workspace).unwrap();
+        assert!(original_path.is_file());
+        assert!(reopened.get_document(&document_id).unwrap().is_some());
+        assert_eq!(std::fs::read_dir(&trash_root).unwrap().count(), 0);
+
+        drop(reopened);
         std::fs::remove_dir_all(root).unwrap();
     }
 
