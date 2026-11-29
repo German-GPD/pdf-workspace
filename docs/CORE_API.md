@@ -92,7 +92,6 @@ Supported actions:
 | `documents.remove` | `id` | null |
 | `library.importPdf` | `path`, optional `pageCount` | Validates, atomically copies a PDF into managed storage, and registers it |
 | `library.removeManagedPdf` | `id` | Removes a managed copy and its database records; never deletes an external original |
-| `library.removeManagedPdf` | `id` | Removes only a managed copy; the original source file is never deleted |
 | `library.listDocuments` | optional `query` | Documents marked as in-library |
 | `library.setDocumentMembership` | `id`, `inLibrary` | Updated document |
 | `library.createCollection` | `name`, optional `description` | Collection |
