@@ -14,6 +14,7 @@ fn map_document(row: &rusqlite::Row<'_>) -> rusqlite::Result<Document> {
         added_at: row.get(5)?,
         last_opened_at: row.get(6)?,
         is_favorite: row.get::<_, i64>(7)? != 0,
+        is_in_library: row.get::<_, i64>(8)? != 0,
     })
 }
 
@@ -49,7 +50,7 @@ pub fn register(
     )?;
 
     connection.query_row(
-        "SELECT id, path, file_name, file_size, page_count, added_at, last_opened_at, is_favorite
+        "SELECT id, path, file_name, file_size, page_count, added_at, last_opened_at, is_favorite, is_in_library
          FROM documents WHERE path = ?1",
         [path],
         map_document,
@@ -120,7 +121,7 @@ pub fn list_recent(connection: &Connection, limit: u32) -> CoreResult<Vec<Recent
     let limit = limit.clamp(1, 500);
     let mut statement = connection.prepare(
         "SELECT d.id, d.path, d.file_name, d.file_size, d.page_count, d.added_at,
-                d.last_opened_at, d.is_favorite, r.opened_at, r.last_page, r.zoom
+                d.last_opened_at, d.is_favorite, d.is_in_library, r.opened_at, r.last_page, r.zoom
          FROM recent_documents r
          JOIN documents d ON d.id = r.document_id
          ORDER BY r.opened_at DESC LIMIT ?1"
@@ -128,9 +129,9 @@ pub fn list_recent(connection: &Connection, limit: u32) -> CoreResult<Vec<Recent
     let rows = statement.query_map([i64::from(limit)], |row| {
         Ok(RecentDocument {
             document: map_document(row)?,
-            opened_at: row.get(8)?,
-            last_page: row.get::<_, i64>(9)?.max(1) as u32,
-            zoom: row.get(10)?,
+            opened_at: row.get(9)?,
+            last_page: row.get::<_, i64>(10)?.max(1) as u32,
+            zoom: row.get(11)?,
         })
     })?;
     rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
