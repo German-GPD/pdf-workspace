@@ -473,6 +473,15 @@ mod tests {
         core.save_annotation(&document.id, 2, "pen", &json!({"points":[[0.1,0.2]]}))
             .expect("annotation should be saved");
         assert_eq!(core.list_annotations(&document.id, None).unwrap().len(), 1);
+        let annotation = core.list_annotations(&document.id, None).unwrap().remove(0);
+        core.update_annotation(
+            &annotation.id,
+            3,
+            "highlighter",
+            &json!({"color":"#ffff00","opacity":0.4}),
+        ).expect("annotation should be editable");
+        let updated_annotation = core.list_annotations(&document.id, Some(3)).unwrap();
+        assert_eq!(updated_annotation[0].kind, "highlighter");
         core.replace_annotations(&document.id, &[
             crate::models::AnnotationInput {
                 page: 1,
@@ -495,6 +504,7 @@ mod tests {
             .expect("note should be created");
         core.update_note(&note.id, 6, "Meeting notes", "Updated note content")
             .expect("note should be updated");
+        assert_eq!(core.get_note(&note.id).unwrap().unwrap().title, "Meeting notes");
         assert_eq!(core.list_notes(&document.id).unwrap().len(), 1);
         core.delete_note(&note.id).expect("note should be deleted");
         assert!(core.list_notes(&document.id).unwrap().is_empty());
