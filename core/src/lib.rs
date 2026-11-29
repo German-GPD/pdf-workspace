@@ -18,6 +18,14 @@ pub mod workspace;
 pub use core::Core;
 pub use error::{CoreError, CoreResult};
 
+/// Major version of the JSON action and native C ABI contract.
+pub const API_VERSION: u32 = 1;
+
+#[no_mangle]
+pub extern "C" fn pdf_workspace_core_api_version() -> u32 {
+    API_VERSION
+}
+
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub(crate) fn now_unix() -> i64 {
