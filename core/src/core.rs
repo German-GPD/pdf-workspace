@@ -500,7 +500,17 @@ impl Core {
         let backup_name = format!("pdf-workspace-{}-{}.sqlite3", crate::now_unix(), uuid::Uuid::new_v4());
         let destination = self.root.join("backups").join(backup_name);
         db.backup_to(&destination)?;
-        Ok(destination.to_string_lossy().into_owned())
+        match Database::verify_file(&destination) {
+            Ok(status) if status == "ok" => Ok(destination.to_string_lossy().into_owned()),
+            Ok(status) => {
+                let _ = std::fs::remove_file(&destination);
+                Err(CoreError::InvalidInput(format!("Created backup failed verification: {status}")))
+            }
+            Err(error) => {
+                let _ = std::fs::remove_file(&destination);
+                Err(error)
+            }
+        }
     }
 
     pub fn prune_backups(&self, keep_latest: usize) -> CoreResult<u32> {
