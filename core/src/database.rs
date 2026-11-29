@@ -75,13 +75,8 @@ impl Database {
     }
 
     fn migrate(&mut self) -> CoreResult<()> {
-        self.connection.execute_batch(
-            "CREATE TABLE IF NOT EXISTS schema_migrations (
-                version INTEGER PRIMARY KEY,
-                applied_at INTEGER NOT NULL
-            );"
-        )?;
-
+        // Read and reject newer databases before creating tables or changing
+        // metadata. An older core must leave a future schema untouched.
         let version: i64 = self.connection.pragma_query_value(
             None,
             "user_version",
@@ -93,6 +88,13 @@ impl Database {
                 "Database schema version {version} is newer than supported version {CURRENT_SCHEMA_VERSION}"
             )));
         }
+
+        self.connection.execute_batch(
+            "CREATE TABLE IF NOT EXISTS schema_migrations (
+                version INTEGER PRIMARY KEY,
+                applied_at INTEGER NOT NULL
+            );"
+        )?;
 
         if version < 1 {
             let tx = self.connection.transaction()?;
@@ -365,6 +367,41 @@ impl Database {
 mod tests {
     use super::Database;
     use rusqlite::Connection;
+
+    #[test]
+    fn rejects_newer_schema_without_creating_migration_table() {
+        let path = std::env::temp_dir().join(format!(
+            "pdf-workspace-future-schema-{}.sqlite3",
+            uuid::Uuid::new_v4()
+        ));
+        {
+            let connection = Connection::open(&path).unwrap();
+            connection.pragma_update(None, "user_version", super::CURRENT_SCHEMA_VERSION + 1).unwrap();
+        }
+
+        assert!(Database::open(&path).is_err());
+
+        let connection = Connection::open(&path).unwrap();
+        let migration_table_exists: bool = connection.query_row(
+            "SELECT EXISTS(
+                SELECT 1 FROM sqlite_master
+                WHERE type = 'table' AND name = 'schema_migrations'
+            )",
+            [],
+            |row| row.get(0),
+        ).unwrap();
+        let version: i64 = connection.pragma_query_value(
+            None,
+            "user_version",
+            |row| row.get(0),
+        ).unwrap();
+
+        assert!(!migration_table_exists);
+        assert_eq!(version, super::CURRENT_SCHEMA_VERSION + 1);
+
+        drop(connection);
+        let _ = std::fs::remove_file(&path);
+    }
 
     #[test]
     fn upgrades_schema_version_four_to_five() {
