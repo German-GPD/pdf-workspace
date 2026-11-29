@@ -393,6 +393,20 @@ mod tests {
     }
 
     #[test]
+    fn integrity_check_reports_foreign_key_violations() {
+        let database = Database::in_memory().unwrap();
+        database.connection.pragma_update(None, "foreign_keys", "OFF").unwrap();
+        database.connection.execute(
+            "INSERT INTO collection_documents(collection_id, document_id, added_at)
+             VALUES ('missing-collection', 'missing-document', 1)",
+            [],
+        ).unwrap();
+
+        let status = database.integrity_check().unwrap();
+        assert!(status.starts_with("Foreign key violation"));
+    }
+
+    #[test]
     fn rejects_inconsistent_schema_migration_history() {
         let path = std::env::temp_dir().join(format!(
             "pdf-workspace-invalid-schema-{}.sqlite3",
