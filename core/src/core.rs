@@ -472,6 +472,7 @@ impl Core {
     }
 
     pub fn set_document_in_library(&self, id: &str, in_library: bool) -> CoreResult<Document> {
+        let _file_operation = self.file_operations.lock().map_err(|_| CoreError::LockPoisoned)?;
         let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
         documents::set_in_library(db.connection(), id, in_library)
     }
