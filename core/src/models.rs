@@ -73,3 +73,11 @@ pub struct LegacyImportReport {
     pub annotations: u32,
     pub skipped_items: u32,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnnotationInput {
+    pub page: u32,
+    pub kind: String,
+    pub payload: serde_json::Value,
+}
