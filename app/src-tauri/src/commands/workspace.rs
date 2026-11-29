@@ -1,23 +1,14 @@
-use tauri::{AppHandle, Manager};
-
 use pdf_workspace_core::{Core, workspace::WorkspaceInfo};
+use tauri::State;
 
-fn app_data_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
-    app.path()
-        .app_data_dir()
-        .map_err(|error| format!("Could not resolve application data directory: {error}"))
-}
-
-/// Opens the core database, applies migrations, and returns workspace metadata.
+/// Returns workspace metadata from the already initialized Rust core.
 #[tauri::command]
-pub fn get_workspace_info(app: AppHandle) -> Result<WorkspaceInfo, String> {
-    let root = app_data_dir(&app)?;
-    let core = Core::open(root).map_err(|error| error.to_string())?;
+pub fn get_workspace_info(core: State<'_, Core>) -> Result<WorkspaceInfo, String> {
     core.workspace_info().map_err(|error| error.to_string())
 }
 
-/// Initializes app-owned storage and the SQLite database. Safe to call repeatedly.
+/// Confirms that the shared core and SQLite database were initialized at startup.
 #[tauri::command]
-pub fn initialize_workspace(app: AppHandle) -> Result<WorkspaceInfo, String> {
-    get_workspace_info(app)
+pub fn initialize_workspace(core: State<'_, Core>) -> Result<WorkspaceInfo, String> {
+    core.workspace_info().map_err(|error| error.to_string())
 }
