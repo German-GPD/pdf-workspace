@@ -141,6 +141,11 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
             core.remove_document(&string(&payload, "id")?).map_err(|e| e.to_string())?;
             Ok(Value::Null)
         },
+        "documents.updatePosition" => to_json(core.update_reading_position(
+            &string(&payload, "id")?,
+            number_u32(&payload, "page", None)?,
+            payload.get("zoom").and_then(Value::as_f64).unwrap_or(1.0),
+        ).map_err(|e| e.to_string())?),
         "documents.recent" => to_json(core.list_recent_documents(
             number_u32(&payload, "limit", Some(50))?,
         ).map_err(|e| e.to_string())?),
