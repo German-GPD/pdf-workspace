@@ -320,3 +320,36 @@ pub unsafe extern "C" fn pdf_workspace_core_string_free(value: *mut c_char) {
         drop(unsafe { CString::from_raw(value) });
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::execute;
+    use crate::Core;
+    use serde_json::json;
+    use uuid::Uuid;
+
+    #[test]
+    fn json_dispatcher_exposes_document_workflows_and_rejects_unknown_actions() {
+        let root = std::env::temp_dir().join(format!("pdf-workspace-ffi-{}", Uuid::new_v4()));
+        let core = Core::open(&root).expect("core should initialize");
+
+        let document = execute(&core, json!({
+            "action":"documents.register",
+            "payload":{"path":"dispatch.pdf","fileName":"dispatch.pdf","pageCount":3}
+        })).expect("document registration should succeed");
+        let id = document.get("id").and_then(serde_json::Value::as_str).unwrap();
+
+        let opened = execute(&core, json!({
+            "action":"documents.open",
+            "payload":{"id":id,"page":2,"zoom":1.5}
+        })).expect("document open should succeed");
+        assert_eq!(opened.get("lastPage").and_then(serde_json::Value::as_u64), Some(2));
+
+        let unknown = execute(&core, json!({"action":"not.real"}));
+        assert!(unknown.is_err());
+
+        drop(core);
+        std::fs::remove_dir_all(root).expect("test workspace should be removable");
+    }
+}
