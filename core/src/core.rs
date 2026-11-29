@@ -1088,4 +1088,27 @@ mod tests {
         std::fs::remove_dir_all(root).expect("test workspace should be removable");
     }
 
+
+    #[test]
+    fn document_search_treats_sql_wildcards_as_literal_characters() {
+        let root = std::env::temp_dir().join(format!("pdf-workspace-search-{}", Uuid::new_v4()));
+        let core = Core::open(&root).unwrap();
+        let percent = core.register_document("percent.pdf", "100% report.pdf", None, None).unwrap();
+        let underscore = core.register_document("underscore.pdf", "under_score.pdf", None, None).unwrap();
+        core.register_document("ordinary.pdf", "ordinary.pdf", None, None).unwrap();
+        core.set_document_in_library(&percent.id, true).unwrap();
+        core.set_document_in_library(&underscore.id, true).unwrap();
+
+        let percent_results = core.list_documents(Some("%"), false).unwrap();
+        assert_eq!(percent_results.len(), 1);
+        assert_eq!(percent_results[0].id, percent.id);
+
+        let underscore_results = core.list_library_documents(Some("_")).unwrap();
+        assert_eq!(underscore_results.len(), 1);
+        assert_eq!(underscore_results[0].id, underscore.id);
+
+        drop(core);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
 }
