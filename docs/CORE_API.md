@@ -75,6 +75,8 @@ Supported actions:
 | `database.integrityCheck` | none | SQLite integrity result |
 | `backup.create` | none | New backup path |
 | `backup.verify` | `path` | Integrity result; path must be inside `backups/` |
+| `backup.restore` | `path` | Restores a verified backup and returns an automatic pre-restore safety snapshot |
+| `backup.prune` | optional `keepLatest` | Removes older core-created SQLite backups; keeps at least one |
 | `migration.importLegacy` | `recent`, `library`, `annotations`, optional `theme` | Import report; idempotent |
 | `documents.register` | `path`, `fileName`, optional `fileSize`, `pageCount` | Document |
 | `documents.get` | `id` | Document or null |
@@ -98,6 +100,7 @@ Supported actions:
 | `library.deleteCollection` | `id` | null |
 | `annotations.save` | `documentId`, `page`, `kind`, `payload` | Annotation |
 | `annotations.list` | `documentId`, optional `page` | Annotations |
+| `annotations.replace` | `documentId`, `items` | Atomically replaces a document's annotation set |
 | `annotations.replace` | `documentId`, `items` | Atomically replaces a document's annotation set |
 | `annotations.delete` | `id` | null |
 | `bookmarks.add` | `documentId`, `page`, `label` | Bookmark |
@@ -184,6 +187,6 @@ The first migration preserves document paths, names, recent timestamps, library 
 - PDF parsing, page rendering, text extraction, and annotated-PDF export remain in the TypeScript/PDF.js/PDF-lib frontend.
 - A reusable C ABI handle is implemented for native hosts; the convenience one-shot JSON call still opens the database for each request.
 - There is no C# host wired to the native library yet.
-- Database backup creation and integrity verification exist; automated restore and backup-retention policies remain future work.
+- Database backup creation, integrity verification, guarded restore with a pre-restore safety snapshot, and bounded retention cleanup are implemented in code; they still require authorized verification.
 - The schema and action names are not yet frozen as a stable external compatibility contract.
 - All code and tests require an authorized build/test pass before being considered verified.
