@@ -167,6 +167,12 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
             &string(&payload, "documentId")?,
             payload.get("page").and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok()),
         ).map_err(|e| e.to_string())?),
+        "annotations.update" => to_json(core.update_annotation(
+            &string(&payload, "id")?,
+            number_u32(&payload, "page", None)?,
+            &string(&payload, "kind")?,
+            required(&payload, "payload")?,
+        ).map_err(|e| e.to_string())?),
         "annotations.delete" => {
             core.delete_annotation(&string(&payload, "id")?).map_err(|e| e.to_string())?;
             Ok(Value::Null)
@@ -182,6 +188,9 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
             number_u32(&payload, "page", None)?,
             &string(&payload, "title")?,
             &string(&payload, "content")?,
+        ).map_err(|e| e.to_string())?),
+        "notes.get" => to_json(core.get_note(
+            &string(&payload, "id")?,
         ).map_err(|e| e.to_string())?),
         "notes.list" => to_json(core.list_notes(
             &string(&payload, "documentId")?,
