@@ -361,6 +361,19 @@ mod tests {
         core.save_annotation(&document.id, 2, "pen", &json!({"points":[[0.1,0.2]]}))
             .expect("annotation should be saved");
         assert_eq!(core.list_annotations(&document.id, None).unwrap().len(), 1);
+        core.replace_annotations(&document.id, &[
+            crate::models::AnnotationInput {
+                page: 1,
+                kind: "marker".into(),
+                payload: json!({"color":"#ffff00","size":8,"points":[{"x":0.1,"y":0.3}]}),
+            },
+            crate::models::AnnotationInput {
+                page: 2,
+                kind: "pen".into(),
+                payload: json!({"color":"#ff0000","size":2,"points":[{"x":0.4,"y":0.6}]}),
+            },
+        ]).expect("annotation set should be replaced atomically");
+        assert_eq!(core.list_annotations(&document.id, None).unwrap().len(), 2);
 
         core.add_bookmark(&document.id, 4, "Important page")
             .expect("bookmark should be created");
@@ -373,6 +386,8 @@ mod tests {
             json!("dark")
         );
         assert_eq!(core.integrity_check().unwrap(), "ok");
+        let backup_path = core.create_backup().expect("database backup should be created");
+        assert_eq!(core.verify_backup(&backup_path).unwrap(), "ok");
 
         drop(core);
         std::fs::remove_dir_all(root).expect("test workspace should be removable");
