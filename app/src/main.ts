@@ -57,6 +57,10 @@ let pendingUpdate: Awaited<ReturnType<typeof check>> = null;
 let toastTimer = 0;
 let activeTool: "select" | "pen" | "marker" = "select";
 let markups: Markup[] = [];
+let activeDocumentId = "";
+let coreRecentCache: RecentDocument[] | null = null;
+let coreLibraryCache: LibraryDocument[] | null = null;
+let annotationSaveQueue: Promise<void> = Promise.resolve();
 let draftMarkup: Markup | null = null;
 let searchMatches: SearchMatch[] = [];
 let searchIndex = -1;
@@ -72,22 +76,86 @@ function showError(message: string) {
   errorBanner.hidden = false;
 }
 function clearError() { errorBanner.hidden = true; }
+type CoreDocument = {
+  id: string;
+  path: string;
+  fileName: string;
+  addedAt: number;
+  isFavorite: boolean;
+  isInLibrary: boolean;
+};
+type CoreRecentDocument = { document: CoreDocument; openedAt: number; lastPage: number; zoom: number };
+type CoreAnnotation = { page: number; kind: string; payload: { color?: string; size?: number; points?: { x: number; y: number }[] } };
+
+async function coreCall<T>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
+  return await invoke("core_execute", { request: { action, payload } }) as T;
+}
 function readRecent(): RecentDocument[] {
+  if (coreRecentCache) return coreRecentCache;
   try { return JSON.parse(localStorage.getItem("pw.recent") || "[]") as RecentDocument[]; } catch { return []; }
 }
 function readLibrary(): LibraryDocument[] {
+  if (coreLibraryCache) return coreLibraryCache;
   try { return JSON.parse(localStorage.getItem("pw.library") || "[]") as LibraryDocument[]; } catch { return []; }
 }
+async function refreshCoreLists() {
+  if (!isTauri()) return;
+  const [recent, library] = await Promise.all([
+    coreCall<CoreRecentDocument[]>("documents.recent", { limit: 15 }),
+    coreCall<CoreDocument[]>("library.listDocuments"),
+  ]);
+  coreRecentCache = recent.map((entry) => ({
+    name: entry.document.fileName,
+    path: entry.document.path,
+    openedAt: entry.openedAt * 1000,
+  }));
+  coreLibraryCache = library.map((entry) => ({
+    name: entry.fileName,
+    path: entry.path,
+    addedAt: entry.addedAt * 1000,
+  }));
+  renderLists();
+}
 function annotationKey() { return "pw.annotations." + (activePath || activeName); }
-function readAnnotations() {
+async function readAnnotations() {
+  if (isTauri() && activeDocumentId) {
+    const records = await coreCall<CoreAnnotation[]>("annotations.list", { documentId: activeDocumentId });
+    markups = records.map((record) => ({
+      page: record.page,
+      tool: record.kind === "marker" ? "marker" : "pen",
+      color: record.payload.color || "#e4c04b",
+      size: record.payload.size || 3,
+      points: record.payload.points || [],
+    }));
+    return;
+  }
   try { markups = JSON.parse(localStorage.getItem(annotationKey()) || "[]") as Markup[]; }
   catch { markups = []; }
 }
 function saveAnnotations() {
+  if (isTauri() && activeDocumentId) {
+    const documentId = activeDocumentId;
+    const items = markups.map((item) => ({
+      page: item.page,
+      kind: item.tool,
+      payload: { color: item.color, size: item.size, points: item.points },
+    }));
+    annotationSaveQueue = annotationSaveQueue
+      .then(async () => { await coreCall("annotations.replace", { documentId, items }); })
+      .catch((error: unknown) => {
+        showToast(error instanceof Error ? error.message : "Не удалось сохранить аннотации в Rust Core.");
+      });
+    return;
+  }
   try { localStorage.setItem(annotationKey(), JSON.stringify(markups)); }
   catch { showToast("Не удалось сохранить разметку: недостаточно места в хранилище."); }
 }
-function saveRecent(item: RecentDocument) {
+async function saveRecent(item: RecentDocument) {
+  if (isTauri() && activeDocumentId) {
+    await coreCall("documents.open", { id: activeDocumentId, page: currentPage, zoom: scale });
+    await refreshCoreLists();
+    return;
+  }
   const items = [item, ...readRecent().filter((entry) => entry.path !== item.path)].slice(0, 15);
   localStorage.setItem("pw.recent", JSON.stringify(items));
   renderLists();
@@ -144,6 +212,15 @@ async function loadPdf(data: Uint8Array, name: string, path = "") {
   sourceBytes = copy;
   activePath = path;
   activeName = name;
+  activeDocumentId = "";
+  if (isTauri() && path) {
+    const document = await coreCall<CoreDocument>("documents.register", {
+      path,
+      fileName: name,
+      pageCount: nextPdf.numPages,
+    });
+    activeDocumentId = document.id;
+  }
   currentPage = 1;
   scale = 1;
   searchMatches = [];
@@ -157,8 +234,8 @@ async function loadPdf(data: Uint8Array, name: string, path = "") {
   emptyState.hidden = true;
   viewer.hidden = false;
   [prevPage, nextPage, zoomOut, zoomIn, pageNumber, $("fit-width") as HTMLButtonElement, $("export-pdf") as HTMLButtonElement].forEach((element) => { (element as HTMLButtonElement).disabled = false; });
-  readAnnotations();
-  if (path) saveRecent({ name, path, openedAt: Date.now() });
+  await readAnnotations();
+  if (path) await saveRecent({ name, path, openedAt: Date.now() });
   await renderPage();
 }
 function drawMarkups() {
@@ -230,14 +307,18 @@ async function addToLibrary() {
   }
   try {
     const base = await appLocalDataDir();
-    const folder = await join(base, "Library");
+    const folder = await join(base, "library");
     await mkdir(folder, { recursive: true });
     const safeName = activeName.replace(/[<>:"/\\|?*]/g, "_");
     const destination = await join(folder, Date.now() + "-" + safeName);
-    const library = readLibrary();
     await copyFile(activePath, destination);
-    localStorage.setItem("pw.library", JSON.stringify([{ name: safeName, path: destination, addedAt: Date.now() }, ...library]));
-    renderLists();
+    const document = await coreCall<CoreDocument>("documents.register", {
+      path: destination,
+      fileName: safeName,
+      pageCount: pdf?.numPages,
+    });
+    await coreCall("library.setDocumentMembership", { id: document.id, inLibrary: true });
+    await refreshCoreLists();
     showToast("Копия PDF добавлена в библиотеку.");
   } catch (error) {
     showError(error instanceof Error ? error.message : "Не удалось добавить файл в библиотеку.");
@@ -534,14 +615,11 @@ setTool("select");
 if (isTauri()) {
   void invoke("initialize_workspace")
     .then(async () => {
-      if (localStorage.getItem("pw.rustMigration.v1") === "done") return;
-      const report = await invoke("core_execute", {
-        request: {
-          action: "migration.importLegacy",
-          payload: collectLegacyCoreData(),
-        },
-      }) as { alreadyImported: boolean; recentDocuments: number; libraryDocuments: number; annotations: number };
-      localStorage.setItem("pw.rustMigration.v1", "done");
+      const report = await coreCall<{ alreadyImported: boolean; recentDocuments: number; libraryDocuments: number; annotations: number }>(
+        "migration.importLegacy",
+        collectLegacyCoreData(),
+      );
+      await refreshCoreLists();
       if (!report.alreadyImported && (report.recentDocuments || report.libraryDocuments || report.annotations)) {
         showToast("Локальные данные перенесены в Rust Core.");
       }
