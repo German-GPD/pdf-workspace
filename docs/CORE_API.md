@@ -176,7 +176,26 @@ internal static class PdfWorkspaceNative
 }
 ```
 
-The one-shot example above reopens SQLite for each request. A native desktop host should prefer the reusable handle API so the core keeps one database connection for the host's lifetime. Every returned JSON string still belongs to the core and must be released with the matching native free function. This is an interop example, not a compiled or verified C# host. The native library must be built for the target architecture and placed where the host's native loader can find it.
+The one-shot example above reopens SQLite for each request. A native desktop host should prefer the reusable handle API so the core keeps one database connection for the host's lifetime. Every returned JSON string still belongs to the core and must be released with the matching native free function. Reusable-handle P/Invoke signatures for a long-running C# host:
+
+```csharp
+[DllImport("pdf_workspace_core", CallingConvention = CallingConvention.Cdecl)]
+static extern IntPtr pdf_workspace_core_create(IntPtr rootUtf8, out IntPtr handle);
+
+[DllImport("pdf_workspace_core", CallingConvention = CallingConvention.Cdecl)]
+static extern IntPtr pdf_workspace_core_execute_handle_json(IntPtr handle, IntPtr requestUtf8);
+
+[DllImport("pdf_workspace_core", CallingConvention = CallingConvention.Cdecl)]
+static extern void pdf_workspace_core_destroy(IntPtr handle);
+
+// After copying each returned JSON string, release it with:
+// pdf_workspace_core_string_free(responsePointer)
+//
+// Call pdf_workspace_core_destroy exactly once when the host closes.
+// Do not destroy a handle while another thread is executing a request.
+```
+
+This is an interop example, not a compiled or verified C# host. The native library must be built for the target architecture and placed where the host's native loader can find it.
 
 ## Legacy data migration
 
