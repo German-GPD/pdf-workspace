@@ -233,9 +233,19 @@ impl Core {
                             .filter(|value| !value.trim().is_empty() && value.chars().count() <= 40)
                             .unwrap_or("pen");
                         let payload = serde_json::json!({
-                            "color": markup.get("color").cloned().unwrap_or(serde_json::Value::Null),
-                            "size": markup.get("size").cloned().unwrap_or(serde_json::Value::Null),
-                            "points": markup.get("points").cloned().unwrap_or(serde_json::Value::Array(Vec::new()))
+                            "color": markup.get("color")
+                                .filter(|value| value.is_string())
+                                .cloned()
+                                .unwrap_or(serde_json::Value::Null),
+                            "size": markup.get("size")
+                                .filter(|value| value.is_number())
+                                .cloned()
+                                .unwrap_or(serde_json::Value::Null),
+                            "points": markup.get("points")
+                                .and_then(serde_json::Value::as_array)
+                                .cloned()
+                                .map(serde_json::Value::Array)
+                                .unwrap_or_else(|| serde_json::Value::Array(Vec::new()))
                         });
                         if serde_json::to_vec(&payload)?.len() > 5 * 1024 * 1024 {
                             report.skipped_items += 1;
