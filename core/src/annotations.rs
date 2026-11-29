@@ -44,6 +44,12 @@ pub fn save_annotation(
 }
 
 pub fn list_annotations(connection: &Connection, document_id: &str, page: Option<u32>) -> CoreResult<Vec<AnnotationRecord>> {
+    if crate::documents::get(connection, document_id)?.is_none() {
+        return Err(CoreError::NotFound(format!("Document '{document_id}'")));
+    }
+    if page == Some(0) {
+        return Err(CoreError::InvalidInput("Annotation page must be positive".into()));
+    }
     let mut statement = connection.prepare(
         "SELECT id, document_id, page, kind, payload_json, created_at, updated_at
          FROM annotations WHERE document_id = ?1 AND (?2 IS NULL OR page = ?2)
@@ -147,6 +153,9 @@ pub fn add_bookmark(connection: &Connection, document_id: &str, page: u32, label
 }
 
 pub fn list_bookmarks(connection: &Connection, document_id: &str) -> CoreResult<Vec<Bookmark>> {
+    if crate::documents::get(connection, document_id)?.is_none() {
+        return Err(CoreError::NotFound(format!("Document '{document_id}'")));
+    }
     let mut statement = connection.prepare(
         "SELECT id, document_id, page, label, created_at FROM bookmarks WHERE document_id = ?1 ORDER BY page, created_at"
     )?;
