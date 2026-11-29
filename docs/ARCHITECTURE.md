@@ -44,7 +44,11 @@ pdf-workspace/
 │       ├── capabilities/
 │       ├── icons/
 │       └── src/
-│           ├── lib.rs           # Tauri builder and plugin registration
+│           ├── commands/        # Tauri command adapters
+│           │   └── workspace.rs
+│           ├── core/            # Framework-independent Rust logic
+│           │   └── workspace.rs
+│           ├── lib.rs           # Tauri builder and command registration
 │           └── main.rs          # Desktop entry point
 ├── assets/                      # Repository / README assets
 ├── docs/
