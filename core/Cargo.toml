@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Framework-independent Rust core for PDF Workspace"
 authors = ["German-GPD"]
 edition = "2021"
-license = "MIT"
+license-file = "../LICENSE"
 
 [lib]
 name = "pdf_workspace_core"
