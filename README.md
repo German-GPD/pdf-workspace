@@ -110,9 +110,10 @@ Progress is a manual project indicator, not an automated code-coverage or task-c
 | Canvas | Реализовано | Слой ручки и маркера |
 | localStorage + Tauri FS | Совместимость и browser fallback | Старые данные импортируются; браузерный режим продолжает использовать localStorage |
 | SQLite (rusqlite) | Реализовано в Core | База документов, истории, коллекций, аннотаций, закладок, заметок, настроек, резервных копий и миграций |
+| .NET 8 / C# interop | Начальный мост добавлен | Безопасный P/Invoke-клиент для существующего Rust C ABI; полноценная C# / WebView2-оболочка пока не реализована |
 | Vue | Не выбран | Возможный вариант для будущего обновления frontend |
 
-Текущий интерфейс написан на TypeScript и CSS без Vue. SQLite подключён к отдельному Rust Core: история, библиотека PDF, аннотации и тема в desktop-режиме уже проходят через API ядра; ядро также поддерживает заметки, закладки, безопасный импорт и удаление managed-копий PDF, проверку доступности файлов, SHA-256 fingerprints и поиск дубликатов, а также резервное копирование. Существующие данные localStorage импортируются при запуске; браузерный режим сохраняет fallback на localStorage. Контракт ядра описан в [CORE_API.md](docs/CORE_API.md).
+Текущий интерфейс написан на TypeScript и CSS без Vue. В `host/PdfWorkspace.Core/` добавлен начальный .NET 8 interop-клиент для будущей C# / WebView2-оболочки; он использует существующий Rust C ABI и пока не является самостоятельным desktop-приложением. SQLite подключён к отдельному Rust Core: история, библиотека PDF, аннотации и тема в desktop-режиме уже проходят через API ядра; ядро также поддерживает заметки, закладки, безопасный импорт и удаление managed-копий PDF, проверку доступности файлов, SHA-256 fingerprints и поиск дубликатов, а также резервное копирование. Существующие данные localStorage импортируются при запуске; браузерный режим сохраняет fallback на localStorage. Контракт ядра описан в [CORE_API.md](docs/CORE_API.md).
 
 ### Дорожная карта
 
@@ -176,7 +177,7 @@ A reusable adaptive toolbar concept: reorder and hide actions, choose icons or l
 
 ### Planned technology
 
-Current: Rust Core (rusqlite/SQLite) · Tauri 2 · WebView2 · TypeScript · PDF.js · PDF-lib · Vite. Planned / under evaluation: C# desktop host and Vue.
+Current: Rust Core (rusqlite/SQLite) · Tauri 2 · WebView2 · TypeScript · PDF.js · PDF-lib · Vite. Initial C#/.NET 8 native interop library added; full C# desktop host and Vue remain planned / under evaluation.
 
 The stack is preliminary. Dependency compatibility, licensing, and the PDF annotation export approach will be reviewed before release.
 
@@ -215,7 +216,7 @@ Concepto de barra adaptable y reutilizable: reordenar u ocultar acciones, elegir
 
 ### Tecnologías previstas
 
-Actual: Rust Core (rusqlite/SQLite) · Tauri 2 · WebView2 · TypeScript · PDF.js · PDF-lib · Vite. Previsto / en evaluación: host de escritorio C# y Vue.
+Actual: Rust Core (rusqlite/SQLite) · Tauri 2 · WebView2 · TypeScript · PDF.js · PDF-lib · Vite. Se ha añadido una biblioteca inicial de interoperabilidad nativa C#/.NET 8; el host de escritorio C# completo y Vue siguen previstos / en evaluación.
 
 La arquitectura es preliminar. La compatibilidad, las licencias de dependencias y la exportación de anotaciones se revisarán antes del lanzamiento.
 
