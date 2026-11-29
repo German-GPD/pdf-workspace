@@ -102,7 +102,7 @@ Progress is a manual project indicator, not an automated code-coverage or task-c
 | Технология | Статус | Назначение |
 |---|---|---|
 | Tauri 2 + Rust | Реализовано | Текущая desktop-оболочка и системная интеграция |
-| Rust Core | Активная разработка | Отдельный crate, SQLite, миграции, документы, managed PDF-библиотека, коллекции, аннотации, заметки, закладки, настройки, backup/restore и JSON/C ABI |
+| Rust Core | Активная разработка | Отдельный crate, SQLite, миграции, документы, SHA-256 fingerprints и поиск дубликатов, managed PDF-библиотека, коллекции, аннотации, заметки, закладки, настройки, backup/restore и JSON/C ABI |
 | WebView2 | Windows runtime | Отображение интерфейса приложения в Windows |
 | TypeScript + Vite | Реализовано | Frontend приложения |
 | PDF.js | Реализовано | Отображение PDF и работа с текстовым слоем |
@@ -112,7 +112,7 @@ Progress is a manual project indicator, not an automated code-coverage or task-c
 | SQLite (rusqlite) | Реализовано в Core | База документов, истории, коллекций, аннотаций, закладок, заметок, настроек, резервных копий и миграций |
 | Vue | Не выбран | Возможный вариант для будущего обновления frontend |
 
-Текущий интерфейс написан на TypeScript и CSS без Vue. SQLite подключён к отдельному Rust Core: история, библиотека PDF, аннотации и тема в desktop-режиме уже проходят через API ядра; ядро также поддерживает заметки, закладки, безопасный импорт и удаление managed-копий PDF, а также резервное копирование. Существующие данные localStorage импортируются при запуске; браузерный режим сохраняет fallback на localStorage. Контракт ядра описан в [CORE_API.md](docs/CORE_API.md).
+Текущий интерфейс написан на TypeScript и CSS без Vue. SQLite подключён к отдельному Rust Core: история, библиотека PDF, аннотации и тема в desktop-режиме уже проходят через API ядра; ядро также поддерживает заметки, закладки, безопасный импорт и удаление managed-копий PDF, проверку доступности файлов, SHA-256 fingerprints и поиск дубликатов, а также резервное копирование. Существующие данные localStorage импортируются при запуске; браузерный режим сохраняет fallback на localStorage. Контракт ядра описан в [CORE_API.md](docs/CORE_API.md).
 
 ### Дорожная карта
 
