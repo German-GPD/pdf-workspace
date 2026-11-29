@@ -12,7 +12,7 @@ import "./style.css";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-type RecentDocument = { name: string; path: string; openedAt: number };
+type RecentDocument = { name: string; path: string; openedAt: number; lastPage?: number; zoom?: number };
 type LibraryDocument = { name: string; path: string; addedAt: number };
 type Markup = { page: number; tool: "pen" | "marker"; color: string; size: number; points: { x: number; y: number }[] };
 type SearchMatch = { page: number; excerpt: string };
@@ -108,6 +108,8 @@ async function refreshCoreLists() {
     name: entry.document.fileName,
     path: entry.document.path,
     openedAt: entry.openedAt * 1000,
+    lastPage: entry.lastPage,
+    zoom: entry.zoom,
   }));
   coreLibraryCache = library.map((entry) => ({
     name: entry.fileName,
@@ -197,9 +199,10 @@ function renderLists() {
 async function openPath(path: string) {
   try {
     clearError();
+    const recent = readRecent().find((entry) => entry.path === path);
     const bytes = await readFile(path);
     const name = path.split(/[\\/]/).pop() || "Документ.pdf";
-    await loadPdf(new Uint8Array(bytes), name, path);
+    await loadPdf(new Uint8Array(bytes), name, path, recent ? { page: recent.lastPage, zoom: recent.zoom } : undefined);
   } catch (error) {
     showError(error instanceof Error ? error.message : "Не удалось открыть файл. Возможно, он был перемещён или удалён.");
   }
@@ -214,7 +217,7 @@ async function choosePdf() {
     showError(error instanceof Error ? error.message : "Не удалось открыть диалог выбора файла.");
   }
 }
-async function loadPdf(data: Uint8Array, name: string, path = "") {
+async function loadPdf(data: Uint8Array, name: string, path = "", position?: { page?: number; zoom?: number }) {
   clearError();
   if (currentRender) { try { currentRender.cancel(); } catch {} }
   const copy = new Uint8Array(data);
@@ -233,8 +236,8 @@ async function loadPdf(data: Uint8Array, name: string, path = "") {
     });
     activeDocumentId = document.id;
   }
-  currentPage = 1;
-  scale = 1;
+  currentPage = Math.max(1, Math.min(nextPdf.numPages, position?.page ?? 1));
+  scale = Math.min(3, Math.max(0.35, position?.zoom ?? 1));
   searchMatches = [];
   searchIndex = -1;
   searchInput.value = "";
@@ -242,12 +245,12 @@ async function loadPdf(data: Uint8Array, name: string, path = "") {
   title.textContent = name;
   meta.textContent = nextPdf.numPages + (nextPdf.numPages === 1 ? " страница" : " страниц");
   pageCount.textContent = String(nextPdf.numPages);
-  pageNumber.value = "1";
+  pageNumber.value = String(currentPage);
   emptyState.hidden = true;
   viewer.hidden = false;
   [prevPage, nextPage, zoomOut, zoomIn, pageNumber, $("fit-width") as HTMLButtonElement, $("export-pdf") as HTMLButtonElement].forEach((element) => { (element as HTMLButtonElement).disabled = false; });
   await readAnnotations();
-  if (path) await saveRecent({ name, path, openedAt: Date.now() });
+  if (path) await saveRecent({ name, path, openedAt: Date.now(), lastPage: currentPage, zoom: scale });
   await renderPage();
 }
 function drawMarkups() {
