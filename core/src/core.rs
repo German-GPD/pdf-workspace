@@ -98,7 +98,9 @@ pub struct Core {
 impl Core {
     pub fn open(root: impl AsRef<Path>) -> CoreResult<Self> {
         let root = root.as_ref().to_path_buf();
-        let info = workspace::initialize(root.clone())?;
+        workspace::initialize(root.clone())?;
+        let root = root.canonicalize()?;
+        let info = workspace::get_info(root.clone());
         let database = Database::open(Path::new(&info.database_path))?;
         recover_managed_trash(&root, database.connection())?;
         Ok(Self {
