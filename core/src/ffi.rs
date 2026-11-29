@@ -93,6 +93,12 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
         ).map_err(|e| e.to_string())?),
         "documents.get" => to_json(core.get_document(&string(&payload, "id")?).map_err(|e| e.to_string())?),
         "documents.checkAvailability" => to_json(core.check_document_availability().map_err(|e| e.to_string())?),
+        "documents.fingerprint" => to_json(core.fingerprint_document(
+            &string(&payload, "id")?,
+        ).map_err(|e| e.to_string())?),
+        "documents.findDuplicates" => to_json(core.find_duplicate_documents(
+            &string(&payload, "id")?,
+        ).map_err(|e| e.to_string())?),
         "documents.list" => to_json(core.list_documents(
             optional_string(&payload, "query")?.as_deref(),
             payload.get("favoritesOnly").and_then(Value::as_bool).unwrap_or(false),
