@@ -11,19 +11,20 @@ This document distinguishes implemented behavior from planned architecture. A te
 PDF Workspace is a Windows-first, local-first desktop application for reading and annotating PDF documents. The document remains the primary focus; controls should be compact, clear, and configurable.
 
 ### Current product direction
-- Windows-first desktop experience built with Tauri 2.
+- Windows-first desktop experience with Tauri 2 as the current shell and a standalone Rust Core as the domain/persistence layer.
 - Square geometry, restrained surfaces, and compact controls.
 - Light and dark themes.
-- PDF viewing, document-wide text search, page navigation, and zoom.
-- Pen and highlighter annotations stored locally.
+- PDF viewing, document-wide text search, page navigation, and zoom through PDF.js.
+- Pen and highlighter annotations; desktop persistence is routed through Rust Core.
 - Export annotated documents as a separate PDF copy.
-- Local recent-document history and a basic library.
+- SQLite-backed recent history, managed PDF library, collections, notes, bookmarks, settings, and backup APIs are available in the core; UI coverage is still being developed.
 
 ### Planned product direction
-- A full document library with folders, collections, favorites, and metadata.
-- Bookmarks, notes, richer annotation tools, and workspace restoration.
+- Complete library UI for folders, collections, favorites, metadata, and managed-file lifecycle.
+- UI for bookmarks, notes, richer annotation tools, and full workspace restoration.
 - The adaptive, configurable **Monic Control Bar**.
 - A more complete settings and personalization system.
+- Evaluate a C# / WebView2 host after the Rust Core is reviewed. If adopted, it replaces the Tauri shell and consumes the same Rust Core through the C ABI; the two desktop shells must not be nested or maintained as parallel runtime layers.
 - Linux compatibility work after the Windows experience is stabilized.
 
 ## 2. Repository layout — current
@@ -147,26 +148,32 @@ These are deliberate targets for stabilization and refactoring, not claims that 
 The following is a target for upcoming refactoring. Do not create empty modules solely to make the tree look complete; introduce them when functionality is moved and verified.
 
 ```text
-app/
-├── src/
-│   ├── app/                 # App startup and shared lifecycle
-│   ├── components/          # Reusable UI components
-│   ├── pdf/                 # Loading, rendering, navigation, search
-│   ├── annotations/         # Drawing model, tools, persistence, export
-│   ├── library/             # Library, recent files, collections
-│   ├── settings/            # Preferences and appearance
-│   ├── updater/             # Update checks and user flow
-│   ├── styles/              # Tokens, themes, component styles
-│   └── main.ts              # Small application entry point
-└── src-tauri/
-    └── src/
-        ├── commands/        # Narrow Tauri command boundary
-        ├── storage/         # Persistent data and migrations
-        ├── files/           # Validated filesystem operations
-        ├── updates/         # Update-related backend logic
-        ├── lib.rs
-        └── main.rs
+pdf-workspace/
+├── core/                    # Existing standalone Rust domain crate
+│   ├── src/                 # Documents, library, notes, annotations, settings, SQLite
+│   └── include/             # Versioned C ABI for native desktop hosts
+├── app/
+│   ├── src/
+│   │   ├── app/             # App startup and shared lifecycle
+│   │   ├── components/      # Reusable UI components
+│   │   ├── pdf/             # PDF.js loading, rendering, navigation, search
+│   │   ├── annotations/     # Drawing tools and PDF export
+│   │   ├── library/         # Core-backed library and recent files
+│   │   ├── settings/        # Core-backed preferences and appearance
+│   │   ├── updater/         # Update checks and user flow
+│   │   ├── styles/          # Tokens, themes, component styles
+│   │   └── main.ts          # Small application entry point
+│   └── src-tauri/
+│       └── src/
+│           ├── commands/    # Thin IPC adapter only
+│           ├── lib.rs
+│           └── main.rs
+└── docs/
+    ├── CORE_API.md
+    └── decisions/           # Architecture decisions and migration notes
 ```
+
+The current Tauri adapter and the future C# host are alternative desktop shells over the same core. The C# host is not implemented yet; if selected, it will replace Tauri rather than wrap or sit beside it.
 
 ## 8. Data and storage direction
 
