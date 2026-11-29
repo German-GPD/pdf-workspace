@@ -32,8 +32,8 @@ pub fn register(
 ) -> CoreResult<Document> {
     let path = path.trim();
     let file_name = file_name.trim();
-    if path.is_empty() || file_name.is_empty() {
-        return Err(CoreError::InvalidInput("Document path and file name are required".into()));
+    if path.is_empty() || file_name.is_empty() || path.len() > 32_768 || file_name.chars().count() > 255 {
+        return Err(CoreError::InvalidInput("Document path must be 1 to 32768 bytes and file name 1 to 255 characters".into()));
     }
 
     if page_count == Some(0) {
@@ -187,8 +187,10 @@ pub fn list_recent(connection: &Connection, limit: u32) -> CoreResult<Vec<Recent
 pub fn relocate(connection: &Connection, id: &str, new_path: &str, new_file_name: &str) -> CoreResult<Document> {
     let new_path = new_path.trim();
     let new_file_name = new_file_name.trim();
-    if new_path.is_empty() || new_file_name.is_empty() {
-        return Err(CoreError::InvalidInput("New document path and file name are required".into()));
+    if new_path.is_empty() || new_file_name.is_empty()
+        || new_path.len() > 32_768 || new_file_name.chars().count() > 255
+    {
+        return Err(CoreError::InvalidInput("New path must be 1 to 32768 bytes and file name 1 to 255 characters".into()));
     }
     let resolved = std::path::Path::new(new_path).canonicalize()?;
     if !resolved.is_file()
