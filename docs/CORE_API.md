@@ -23,7 +23,7 @@ The host supplies the application's private data directory. The core creates onl
 | Directory | Purpose |
 |---|---|
 | `database/` | SQLite database and SQLite-managed journal files |
-| `library/` | Reserved for future managed document storage |
+| `library/` | Application-managed PDF copies |
 | `annotations/` | Reserved for annotation exports and attachments |
 | `backups/` | Database snapshots created by the core |
 | `cache/` | Reserved for disposable cache data |
@@ -96,6 +96,9 @@ Supported actions:
 | `library.listCollections` | none | Collections and document counts |
 | `library.listCollectionDocuments` | `collectionId` | Documents in a collection |
 | `library.updateCollection` | `id`, `name`, optional `description` | Updated collection |
+| `library.addDocument` | `collectionId`, `documentId` | Adds a document to a collection |
+| `library.removeDocument` | `collectionId`, `documentId` | Removes a document from a collection |
+| `library.deleteCollection` | `id` | Deletes a collection without deleting its documents |
 | `library.addDocument` | `collectionId`, `documentId` | null |
 | `library.removeDocument` | `collectionId`, `documentId` | null |
 | `library.deleteCollection` | `id` | null |
