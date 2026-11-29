@@ -227,7 +227,7 @@ pub fn list_library(connection: &Connection, query: Option<&str>) -> CoreResult<
         "SELECT id, path, file_name, file_size, page_count, added_at, last_opened_at, is_favorite, is_in_library, content_hash
          FROM documents
          WHERE is_in_library = 1
-           AND (?1 IS NULL OR file_name LIKE '%' || ?1 || '%' OR path LIKE '%' || ?1 || '%')
+           AND (?1 IS NULL OR file_name LIKE '%' || ?1 || '%' ESCAPE '!' OR path LIKE '%' || ?1 || '%' ESCAPE '!')
          ORDER BY is_favorite DESC, file_name COLLATE NOCASE"
     )?;
     let escaped_query = escape_like_query(query);
