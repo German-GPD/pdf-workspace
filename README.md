@@ -101,7 +101,8 @@ Progress is a manual project indicator, not an automated code-coverage or task-c
 
 | Технология | Статус | Назначение |
 |---|---|---|
-| Tauri 2 + Rust | Реализовано | Desktop-оболочка и системная интеграция |
+| Tauri 2 + Rust | Реализовано | Текущая desktop-оболочка и системная интеграция |
+| Rust Core | Начальная реализация | Независимый модуль рабочего пространства и API подготовки локального хранилища |
 | WebView2 | Windows runtime | Отображение интерфейса приложения в Windows |
 | TypeScript + Vite | Реализовано | Frontend приложения |
 | PDF.js | Реализовано | Отображение PDF и работа с текстовым слоем |
@@ -172,7 +173,7 @@ A reusable adaptive toolbar concept: reorder and hide actions, choose icons or l
 
 ### Planned technology
 
-Tauri 2 · Rust · WebView2 · TypeScript · PDF.js · Canvas/SVG · SQLite · Vite.
+Current: Tauri 2 · Rust · WebView2 · TypeScript · PDF.js · PDF-lib · Vite. Planned / under evaluation: C# desktop host, Vue, SQLite.
 
 The stack is preliminary. Dependency compatibility, licensing, and the PDF annotation export approach will be reviewed before release.
 
@@ -210,7 +211,7 @@ Concepto de barra adaptable y reutilizable: reordenar u ocultar acciones, elegir
 
 ### Tecnologías previstas
 
-Tauri 2 · Rust · WebView2 · TypeScript · PDF.js · Canvas/SVG · SQLite · Vite.
+Actual: Tauri 2 · Rust · WebView2 · TypeScript · PDF.js · PDF-lib · Vite. Previsto / en evaluación: host de escritorio C#, Vue y SQLite.
 
 La arquitectura es preliminar. La compatibilidad, las licencias de dependencias y la exportación de anotaciones se revisarán antes del lanzamiento.
 
