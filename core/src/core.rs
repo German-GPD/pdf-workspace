@@ -829,6 +829,11 @@ mod tests {
 
         let imported = core.import_pdf_into_library(source.to_str().unwrap(), Some(1)).unwrap();
         assert!(imported.is_in_library);
+        assert!(imported.content_hash.as_ref().is_some_and(|hash| hash.len() == 64));
+        let duplicate_source = root.join("same-content.pdf");
+        std::fs::write(&duplicate_source, b"%PDF-1.7\\n% test fixture").unwrap();
+        let duplicate = core.import_pdf_into_library(duplicate_source.to_str().unwrap(), Some(1)).unwrap();
+        assert_eq!(duplicate.id, imported.id, "identical PDF content should reuse the managed library entry");
         let managed_path = std::path::Path::new(&imported.path).to_path_buf();
         assert!(managed_path.is_file());
         assert_eq!(core.list_library_documents(None).unwrap().len(), 1);
