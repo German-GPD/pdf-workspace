@@ -48,7 +48,14 @@ pub fn register(
          ON CONFLICT(path) DO UPDATE SET
             file_name = excluded.file_name,
             file_size = COALESCE(excluded.file_size, documents.file_size),
-            page_count = COALESCE(excluded.page_count, documents.page_count)",
+            page_count = COALESCE(excluded.page_count, documents.page_count),
+            content_hash = CASE
+                WHEN excluded.file_size IS NOT NULL
+                    AND documents.file_size IS NOT NULL
+                    AND excluded.file_size != documents.file_size
+                THEN NULL
+                ELSE documents.content_hash
+            END",
         params![
             Uuid::new_v4().to_string(),
             path,
