@@ -58,11 +58,13 @@ impl Database {
         let connection = Connection::open(path)?;
         connection.busy_timeout(Duration::from_secs(5))?;
         connection.pragma_update(None, "foreign_keys", "ON")?;
-        connection.pragma_update(None, "journal_mode", "WAL")?;
-        connection.pragma_update(None, "synchronous", "NORMAL")?;
 
+        // Migrations must reject a future schema before persistent database
+        // settings such as journal_mode are changed.
         let mut database = Self { connection };
         database.migrate()?;
+        database.connection.pragma_update(None, "journal_mode", "WAL")?;
+        database.connection.pragma_update(None, "synchronous", "NORMAL")?;
         Ok(database)
     }
 
@@ -395,9 +397,15 @@ mod tests {
             "user_version",
             |row| row.get(0),
         ).unwrap();
+        let journal_mode: String = connection.pragma_query_value(
+            None,
+            "journal_mode",
+            |row| row.get(0),
+        ).unwrap();
 
         assert!(!migration_table_exists);
         assert_eq!(version, super::CURRENT_SCHEMA_VERSION + 1);
+        assert_eq!(journal_mode.to_ascii_lowercase(), "delete");
 
         drop(connection);
         let _ = std::fs::remove_file(&path);
