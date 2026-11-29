@@ -1,14 +1,10 @@
 use serde_json::Value;
-use tauri::{AppHandle, Manager};
+use tauri::State;
 
 use pdf_workspace_core::{ffi, Core};
 
-/// Executes a validated domain operation through the standalone Rust core.
+/// Executes a domain operation against the application's shared Rust core instance.
 #[tauri::command]
-pub fn core_execute(app: AppHandle, request: Value) -> Result<Value, String> {
-    let root = app.path()
-        .app_data_dir()
-        .map_err(|error| format!("Could not resolve application data directory: {error}"))?;
-    let core = Core::open(root).map_err(|error| error.to_string())?;
+pub fn core_execute(core: State<'_, Core>, request: Value) -> Result<Value, String> {
     ffi::execute(&core, request)
 }
