@@ -26,7 +26,7 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 
 ## Stage 1 — Documentation and project baseline
 
-**Status: in progress**
+**Status: ready for owner review**
 
 - [x] Synchronize the architecture document with the actual repository.
 - [x] Distinguish current implementation from planned technology and features.
