@@ -59,7 +59,7 @@ pub fn register(
 
 pub fn get(connection: &Connection, id: &str) -> CoreResult<Option<Document>> {
     Ok(connection.query_row(
-        "SELECT id, path, file_name, file_size, page_count, added_at, last_opened_at, is_favorite
+        "SELECT id, path, file_name, file_size, page_count, added_at, last_opened_at, is_favorite, is_in_library
          FROM documents WHERE id = ?1",
         [id],
         map_document,
@@ -68,7 +68,7 @@ pub fn get(connection: &Connection, id: &str) -> CoreResult<Option<Document>> {
 
 pub fn list(connection: &Connection, query: Option<&str>, favorites_only: bool) -> CoreResult<Vec<Document>> {
     let mut statement = connection.prepare(
-        "SELECT id, path, file_name, file_size, page_count, added_at, last_opened_at, is_favorite
+        "SELECT id, path, file_name, file_size, page_count, added_at, last_opened_at, is_favorite, is_in_library
          FROM documents
          WHERE (?1 IS NULL OR file_name LIKE '%' || ?1 || '%' OR path LIKE '%' || ?1 || '%')
            AND (?2 = 0 OR is_favorite = 1)
@@ -157,6 +157,29 @@ pub fn clear_recent(connection: &Connection) -> CoreResult<()> {
     connection.execute("DELETE FROM recent_documents", [])?;
     connection.execute("UPDATE documents SET last_opened_at = NULL", [])?;
     Ok(())
+}
+
+pub fn set_in_library(connection: &Connection, id: &str, in_library: bool) -> CoreResult<Document> {
+    let changed = connection.execute(
+        "UPDATE documents SET is_in_library = ?2 WHERE id = ?1",
+        params![id, if in_library { 1_i64 } else { 0_i64 }],
+    )?;
+    if changed == 0 {
+        return Err(CoreError::NotFound(format!("Document '{id}'")));
+    }
+    get(connection, id)?.ok_or_else(|| CoreError::NotFound(format!("Document '{id}'")))
+}
+
+pub fn list_library(connection: &Connection, query: Option<&str>) -> CoreResult<Vec<Document>> {
+    let mut statement = connection.prepare(
+        "SELECT id, path, file_name, file_size, page_count, added_at, last_opened_at, is_favorite, is_in_library
+         FROM documents
+         WHERE is_in_library = 1
+           AND (?1 IS NULL OR file_name LIKE '%' || ?1 || '%' OR path LIKE '%' || ?1 || '%')
+         ORDER BY is_favorite DESC, file_name COLLATE NOCASE"
+    )?;
+    let rows = statement.query_map([query], map_document)?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
 }
 
 pub fn set_favorite(connection: &Connection, id: &str, favorite: bool) -> CoreResult<Document> {
