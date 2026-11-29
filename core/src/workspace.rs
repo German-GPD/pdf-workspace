@@ -14,7 +14,7 @@ pub struct WorkspaceDirectory {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceInfo {
-    pub app_version: &'static str,
+    pub core_version: &'static str,
     pub platform: &'static str,
     pub app_data_dir: String,
     pub directories: Vec<WorkspaceDirectory>,
@@ -30,7 +30,7 @@ fn workspace_info_from(root: PathBuf) -> WorkspaceInfo {
         .collect();
 
     WorkspaceInfo {
-        app_version: env!("CARGO_PKG_VERSION"),
+        core_version: env!("CARGO_PKG_VERSION"),
         platform: std::env::consts::OS,
         app_data_dir: root.to_string_lossy().into_owned(),
         directories,
