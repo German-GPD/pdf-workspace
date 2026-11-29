@@ -73,6 +73,7 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
             payload.get("pageCount").and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok()),
         ).map_err(|e| e.to_string())?),
         "documents.get" => to_json(core.get_document(&string(&payload, "id")?).map_err(|e| e.to_string())?),
+        "documents.checkAvailability" => to_json(core.check_document_availability().map_err(|e| e.to_string())?),
         "documents.list" => to_json(core.list_documents(
             optional_string(&payload, "query")?.as_deref(),
             payload.get("favoritesOnly").and_then(Value::as_bool).unwrap_or(false),
@@ -82,6 +83,10 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
             number_u32(&payload, "page", Some(1))?,
             payload.get("zoom").and_then(Value::as_f64).unwrap_or(1.0),
         ).map_err(|e| e.to_string())?),
+        "library.removeManagedPdf" => {
+            core.remove_managed_pdf(&string(&payload, "id")?).map_err(|e| e.to_string())?;
+            Ok(Value::Null)
+        },
         "library.removeManagedPdf" => {
             core.remove_managed_pdf(&string(&payload, "id")?).map_err(|e| e.to_string())?;
             Ok(Value::Null)
