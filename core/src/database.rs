@@ -317,3 +317,27 @@ impl Database {
         ).optional()?)
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::Database;
+
+    #[test]
+    fn rejects_inconsistent_schema_migration_history() {
+        let path = std::env::temp_dir().join(format!(
+            "pdf-workspace-invalid-schema-{}.sqlite3",
+            uuid::Uuid::new_v4()
+        ));
+        let connection = Connection::open(&path).unwrap();
+        connection.execute_batch(
+            "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL);
+             INSERT INTO schema_migrations(version, applied_at) VALUES (4, 1);
+             PRAGMA user_version = 4;"
+        ).unwrap();
+        drop(connection);
+
+        assert!(Database::open(&path).is_err());
+        let _ = std::fs::remove_file(&path);
+    }
+}
