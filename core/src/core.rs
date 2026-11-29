@@ -803,6 +803,10 @@ mod tests {
         assert_eq!(info.schema_version, 5);
         assert!(info.database_path.ends_with("pdf-workspace.sqlite3"));
 
+        core.register_document("literal-search.pdf", "report_100%_final.pdf", None, None).unwrap();
+        core.register_document("wildcard-search.pdf", "reportX100Yfinal.pdf", None, None).unwrap();
+        assert_eq!(core.list_documents(Some("100%_"), false).unwrap().len(), 1);
+
         let document = core.register_document(
             "C:/Documents/sample.pdf",
             "sample.pdf",
