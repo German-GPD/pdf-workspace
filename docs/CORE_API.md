@@ -205,7 +205,7 @@ static extern void pdf_workspace_core_destroy(IntPtr handle);
 // Do not destroy a handle while another thread is executing a request.
 ```
 
-This is an interop example, not a compiled or verified C# host. The native library must be built for the target architecture and placed where the host's native loader can find it.
+The repository now includes an initial .NET 8 interop library at `host/PdfWorkspace.Core/`. It wraps the reusable handle in `SafeHandle`, encodes inputs as UTF-8, and releases every Rust-owned response string. The library and native calls have not yet been build- or runtime-verified. The native library must be built for the target architecture and placed where the host's native loader can find it.
 
 ## Native library build output
 
@@ -238,7 +238,7 @@ The first import preserves document paths, names, recent timestamps, library mem
 - On startup, the core recovers interrupted managed-file deletions: staged files are restored when the document record still exists, and stale staged files are cleaned when the record was already deleted. Conflicting files are preserved in the recovery area rather than overwritten.
 - Managed PDF import validates the file extension and PDF header, calculates a SHA-256 fingerprint, refreshes candidate managed-file hashes before deduplication, copies from an already-open source handle to a temporary file, verifies copied size and fingerprint, atomically renames it into the app-owned library, and registers metadata plus the fingerprint in a SQLite transaction. If registration fails, the copied file is removed. Managed deletion moves the copy into a private trash staging area before the database transaction; on transaction failure the file is restored. External source files are rejected. PDF parsing, page rendering, text extraction, and annotated-PDF export remain in the TypeScript/PDF.js/PDF-lib frontend. The core stores structured annotations, bookmarks, and notes but does not parse PDF page content.
 - A reusable C ABI handle is implemented for native hosts; the convenience one-shot JSON call still opens the database for each request.
-- There is no C# host wired to the native library yet.
+- An initial .NET 8 P/Invoke client exists at `host/PdfWorkspace.Core/`; it is not a full C# / WebView2 desktop host and has not been build- or runtime-verified.
 - Database backup creation, SQLite integrity and foreign-key verification, schema/migration-history validation, guarded restore with a pre-restore safety snapshot, and bounded retention cleanup are implemented in code; they still require authorized verification.
 - The schema and action names are not yet frozen as a stable external compatibility contract.
 - All code and tests require an authorized build/test pass before being considered verified.
