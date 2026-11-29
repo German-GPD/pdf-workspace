@@ -93,3 +93,12 @@ pub struct Note {
     pub created_at: i64,
     pub updated_at: i64,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DocumentAvailability {
+    pub id: String,
+    pub path: String,
+    pub exists: bool,
+    pub is_file: bool,
+}
