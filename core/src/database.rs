@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use crate::error::{CoreError, CoreResult};
 
-const CURRENT_SCHEMA_VERSION: i64 = 2;
+const CURRENT_SCHEMA_VERSION: i64 = 3;
 
 pub struct Database {
     connection: Connection,
@@ -146,6 +146,26 @@ impl Database {
             tx.commit()?;
         }
 
+        let version: i64 = self.connection.pragma_query_value(
+            None,
+            "user_version",
+            |row| row.get(0),
+        )?;
+
+        if version < 3 {
+            let tx = self.connection.transaction()?;
+            tx.execute_batch(
+                "ALTER TABLE documents ADD COLUMN is_in_library INTEGER NOT NULL DEFAULT 0 CHECK (is_in_library IN (0, 1));
+                 CREATE INDEX idx_documents_library ON documents(is_in_library, file_name COLLATE NOCASE);"
+            )?;
+            tx.execute(
+                "INSERT INTO schema_migrations(version, applied_at) VALUES (3, ?1)",
+                [crate::now_unix()],
+            )?;
+            tx.pragma_update(None, "user_version", 3)?;
+            tx.commit()?;
+        }
+
         Ok(())
     }
 
@@ -159,6 +179,13 @@ impl Database {
 
     pub(crate) fn connection_mut(&mut self) -> &mut Connection {
         &mut self.connection
+    }
+
+    pub fn transaction<T>(&mut self, operation: impl FnOnce(&rusqlite::Transaction<'_>) -> CoreResult<T>) -> CoreResult<T> {
+        let transaction = self.connection.transaction()?;
+        let result = operation(&transaction)?;
+        transaction.commit()?;
+        Ok(result)
     }
 
     pub fn backup_to(&self, destination: &Path) -> CoreResult<()> {
