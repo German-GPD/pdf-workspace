@@ -69,7 +69,9 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 - [x] Author regression tests for persistence, migration-history validation, backup/restore, managed PDF import, relocation, fingerprint duplicate detection, literal wildcard search, and JSON dispatch (not yet run).
 - [x] Add validated PDF import into managed storage, SHA-256 deduplication, and safe managed-copy deletion without touching original files.
 - [x] Recover interrupted managed-file deletion after an application crash without overwriting conflicting files.
-- [x] Verify backup schema history and foreign-key integrity before restore.
+- [x] Verify newly created backups and validate schema history and foreign-key integrity before restore.
+- [x] Recheck database integrity after restore and schema migration.
+- [x] Serialize managed-file operations and document the lock order to avoid concurrent import/delete/relocation races.
 - [x] Recover interrupted managed-file deletions on startup without overwriting conflicting files.
 - [x] Switch desktop history, library, annotations, and theme persistence to the Rust API; retain localStorage for browser fallback and one-time import.
 - [ ] Owner review and acceptance.
