@@ -6,7 +6,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use crate::core::Core;
 
-fn response<T: Serialize>(result: Result<T, String>) -> *mut c_char {
+pub(crate) fn response_value<T: Serialize>(result: Result<T, String>) -> *mut c_char {
     let payload = match result {
         Ok(data) => json!({ "ok": true, "data": data }),
         Err(error) => json!({ "ok": false, "error": error }),
@@ -16,6 +16,14 @@ fn response<T: Serialize>(result: Result<T, String>) -> *mut c_char {
     CString::new(serialized)
         .unwrap_or_else(|_| CString::new(r#"{"ok":false,"error":"Invalid response string"}"#).unwrap())
         .into_raw()
+}
+
+pub(crate) fn response_error(error: &str) -> *mut c_char {
+    response_value::<Value>(Err(error.to_string()))
+}
+
+fn to_json<T: Serialize>(value: T) -> Result<Value, String> {
+    to_json(value).map_err(|error| error.to_string())
 }
 
 fn required<'a>(payload: &'a Value, key: &str) -> Result<&'a Value, String> {
@@ -159,7 +167,7 @@ pub unsafe extern "C" fn pdf_workspace_core_execute_json(
     request_json: *const c_char,
 ) -> *mut c_char {
     if root.is_null() || request_json.is_null() {
-        return response::<Value>(Err("Root and request pointers must not be null".into()));
+        return response_value::<Value>(Err("Root and request pointers must not be null".into()));
     }
 
     let outcome = catch_unwind(AssertUnwindSafe(|| {
@@ -175,8 +183,8 @@ pub unsafe extern "C" fn pdf_workspace_core_execute_json(
     }));
 
     match outcome {
-        Ok(result) => response(result),
-        Err(_) => response::<Value>(Err("The PDF Workspace core encountered an unexpected panic".into())),
+        Ok(result) => response_value(result),
+        Err(_) => response_value::<Value>(Err("The PDF Workspace core encountered an unexpected panic".into())),
     }
 }
 
