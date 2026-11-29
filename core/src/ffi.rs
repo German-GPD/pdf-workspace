@@ -52,6 +52,25 @@ fn number_u32(payload: &Value, key: &str, default: Option<u32>) -> Result<u32, S
     }
 }
 
+fn optional_u32(payload: &Value, key: &str) -> Result<Option<u32>, String> {
+    match payload.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => value.as_u64()
+            .and_then(|value| u32::try_from(value).ok())
+            .map(Some)
+            .ok_or_else(|| format!("Field '{key}' must be null or a non-negative 32-bit integer")),
+    }
+}
+
+fn optional_u64(payload: &Value, key: &str) -> Result<Option<u64>, String> {
+    match payload.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => value.as_u64()
+            .map(Some)
+            .ok_or_else(|| format!("Field '{key}' must be null or a non-negative integer")),
+    }
+}
+
 pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
     let action = string(&request, "action")?;
     let payload = request.get("payload").cloned().unwrap_or_else(|| json!({}));
@@ -69,8 +88,8 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
         "documents.register" => to_json(core.register_document(
             &string(&payload, "path")?,
             &string(&payload, "fileName")?,
-            payload.get("fileSize").and_then(Value::as_u64),
-            payload.get("pageCount").and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok()),
+            optional_u64(&payload, "fileSize")?,
+            optional_u32(&payload, "pageCount")?,
         ).map_err(|e| e.to_string())?),
         "documents.get" => to_json(core.get_document(&string(&payload, "id")?).map_err(|e| e.to_string())?),
         "documents.checkAvailability" => to_json(core.check_document_availability().map_err(|e| e.to_string())?),
@@ -93,7 +112,7 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
         },
         "library.importPdf" => to_json(core.import_pdf_into_library(
             &string(&payload, "path")?,
-            payload.get("pageCount").and_then(Value::as_u64).and_then(|value| u32::try_from(value).ok()),
+            optional_u32(&payload, "pageCount")?,
         ).map_err(|e| e.to_string())?),
         "library.listDocuments" => to_json(core.list_library_documents(
             optional_string(&payload, "query")?.as_deref(),
@@ -170,7 +189,7 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
         },
         "annotations.list" => to_json(core.list_annotations(
             &string(&payload, "documentId")?,
-            payload.get("page").and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok()),
+            optional_u32(&payload, "page")?,
         ).map_err(|e| e.to_string())?),
         "annotations.update" => to_json(core.update_annotation(
             &string(&payload, "id")?,
