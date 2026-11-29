@@ -160,6 +160,18 @@ async function saveRecent(item: RecentDocument) {
   localStorage.setItem("pw.recent", JSON.stringify(items));
   renderLists();
 }
+async function persistReadingPosition() {
+  if (!isTauri() || !activeDocumentId) return;
+  try {
+    await coreCall("documents.updatePosition", {
+      id: activeDocumentId,
+      page: currentPage,
+      zoom: scale,
+    });
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : "Не удалось сохранить позицию чтения.");
+  }
+}
 function makeDocumentButton(name: string, path: string, kind: string) {
   const button = document.createElement("button");
   button.className = "document-item";
@@ -299,6 +311,7 @@ async function fitWidth() {
   const available = Math.max(320, viewer.clientWidth - 80);
   scale = Math.min(3, Math.max(0.35, available / base.width));
   await renderPage();
+  await persistReadingPosition();
 }
 async function addToLibrary() {
   if (!activePath || !isTauri()) {
@@ -345,7 +358,11 @@ async function searchDocument() {
 async function goToSearchMatch() {
   if (!searchMatches.length || searchIndex < 0) return;
   const match = searchMatches[searchIndex];
-  if (currentPage !== match.page) { currentPage = match.page; await renderPage(); }
+  if (currentPage !== match.page) {
+    currentPage = match.page;
+    await renderPage();
+    await persistReadingPosition();
+  }
   searchStatus.textContent = (searchIndex + 1) + " / " + searchMatches.length + " · стр. " + match.page + " · " + match.excerpt;
 }
 async function stepSearch(direction: number) {
@@ -525,15 +542,33 @@ $("undo-annotation").addEventListener("click", undoMarkup);
 $("clear-annotations").addEventListener("click", clearPageMarkups);
 $("export-pdf").addEventListener("click", () => void exportAnnotatedPdf());
 toolButtons.forEach((button) => button.addEventListener("click", () => setTool(button.dataset.annotationTool as "select" | "pen" | "marker")));
-prevPage.addEventListener("click", () => { if (pdf && currentPage > 1) { currentPage--; void renderPage(); } });
-nextPage.addEventListener("click", () => { if (pdf && currentPage < pdf.numPages) { currentPage++; void renderPage(); } });
+prevPage.addEventListener("click", () => {
+  if (pdf && currentPage > 1) {
+    currentPage--;
+    void renderPage().then(persistReadingPosition);
+  }
+});
+nextPage.addEventListener("click", () => {
+  if (pdf && currentPage < pdf.numPages) {
+    currentPage++;
+    void renderPage().then(persistReadingPosition);
+  }
+});
 pageNumber.addEventListener("change", () => {
   const value = Number(pageNumber.value);
-  if (pdf && Number.isInteger(value) && value >= 1 && value <= pdf.numPages) { currentPage = value; void renderPage(); }
-  else if (pdf) pageNumber.value = String(currentPage);
+  if (pdf && Number.isInteger(value) && value >= 1 && value <= pdf.numPages) {
+    currentPage = value;
+    void renderPage().then(persistReadingPosition);
+  } else if (pdf) pageNumber.value = String(currentPage);
 });
-zoomOut.addEventListener("click", () => { scale = Math.max(0.5, scale - 0.1); void renderPage(); });
-zoomIn.addEventListener("click", () => { scale = Math.min(3, scale + 0.1); void renderPage(); });
+zoomOut.addEventListener("click", () => {
+  scale = Math.max(0.5, scale - 0.1);
+  void renderPage().then(persistReadingPosition);
+});
+zoomIn.addEventListener("click", () => {
+  scale = Math.min(3, scale + 0.1);
+  void renderPage().then(persistReadingPosition);
+});
 fileInput.addEventListener("change", async () => {
   const file = fileInput.files?.[0];
   if (file) {
@@ -546,8 +581,14 @@ window.addEventListener("resize", () => { if (pdf) void renderPage(); });
 document.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "o") { event.preventDefault(); void choosePdf(); }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") { event.preventDefault(); searchInput.focus(); }
-  if (event.key === "ArrowLeft" && pdf && !(event.target instanceof HTMLInputElement)) { if (currentPage > 1) { currentPage--; void renderPage(); } }
-  if (event.key === "ArrowRight" && pdf && !(event.target instanceof HTMLInputElement)) { if (currentPage < pdf.numPages) { currentPage++; void renderPage(); } }
+  if (event.key === "ArrowLeft" && pdf && !(event.target instanceof HTMLInputElement) && currentPage > 1) {
+    currentPage--;
+    void renderPage().then(persistReadingPosition);
+  }
+  if (event.key === "ArrowRight" && pdf && !(event.target instanceof HTMLInputElement) && currentPage < pdf.numPages) {
+    currentPage++;
+    void renderPage().then(persistReadingPosition);
+  }
 });
 function collectLegacyCoreData() {
   const documents = [...readRecent(), ...readLibrary()];
