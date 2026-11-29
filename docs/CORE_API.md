@@ -1,6 +1,6 @@
 # PDF Workspace Core API
 
-**Status:** active implementation; API contract is version 0.1 and is not yet release-frozen.
+**Status:** active implementation; JSON/C ABI major version 1; the external compatibility contract is not yet release-frozen.
 
 The Rust core is the owner of workspace persistence and document-domain records. Desktop shells should resolve the application-data directory and call this crate; they must not implement a second copy of the domain rules.
 
