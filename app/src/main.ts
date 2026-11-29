@@ -306,7 +306,7 @@ async function addToLibrary() {
     return;
   }
   try {
-    await coreCall<CoreDocument>("library.importPdf", { path: activePath });
+    await coreCall<CoreDocument>("library.importPdf", { path: activePath, pageCount: pdf?.numPages });
     await refreshCoreLists();
     showToast("Копия PDF добавлена в библиотеку.");
   } catch (error) {
