@@ -414,7 +414,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("pdf-workspace-core-{}", Uuid::new_v4()));
         let core = Core::open(&root).expect("core should initialize");
         let info = core.workspace_info().expect("workspace info should be available");
-        assert_eq!(info.schema_version, 3);
+        assert_eq!(info.schema_version, 4);
         assert!(info.database_path.ends_with("pdf-workspace.sqlite3"));
 
         let document = core.register_document(
@@ -453,6 +453,14 @@ mod tests {
         core.add_bookmark(&document.id, 4, "Important page")
             .expect("bookmark should be created");
         assert_eq!(core.list_bookmarks(&document.id).unwrap().len(), 1);
+
+        let note = core.create_note(&document.id, 5, "Meeting", "Review the highlighted section")
+            .expect("note should be created");
+        core.update_note(&note.id, 6, "Meeting notes", "Updated note content")
+            .expect("note should be updated");
+        assert_eq!(core.list_notes(&document.id).unwrap().len(), 1);
+        core.delete_note(&note.id).expect("note should be deleted");
+        assert!(core.list_notes(&document.id).unwrap().is_empty());
 
         core.set_setting("appearance.theme", &json!("dark"))
             .expect("setting should be saved");
