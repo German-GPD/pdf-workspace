@@ -36,6 +36,10 @@ pub fn register(
         return Err(CoreError::InvalidInput("Document path and file name are required".into()));
     }
 
+    if page_count == Some(0) {
+        return Err(CoreError::InvalidInput("Document page count must be positive".into()));
+    }
+
     let now = crate::now_unix();
     connection.execute(
         "INSERT INTO documents(id, path, file_name, file_size, page_count, added_at)
