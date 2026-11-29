@@ -101,6 +101,7 @@ public sealed class PdfWorkspaceCore : IDisposable
         return data.Deserialize<T>();
     }
 
+    /// <summary>Closes the native Rust Core handle.</summary>
     public void Dispose()
     {
         if (_disposed)
@@ -150,6 +151,9 @@ public sealed class PdfWorkspaceCore : IDisposable
 /// <summary>Represents an error returned by the native Rust Core or its ABI bridge.</summary>
 public sealed class PdfWorkspaceCoreException : Exception
 {
+    /// <summary>Creates an exception for a native Core failure.</summary>
     public PdfWorkspaceCoreException(string message) : base(message) { }
+
+    /// <summary>Creates an exception for a native Core failure with an inner cause.</summary>
     public PdfWorkspaceCoreException(string message, Exception innerException) : base(message, innerException) { }
 }
