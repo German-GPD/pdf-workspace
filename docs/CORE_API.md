@@ -74,6 +74,7 @@ Supported actions:
 
 | Action | Required payload | Result |
 |---|---|---|
+| `core.apiVersion` | none | Major JSON/C ABI contract version |
 | `workspace.info` | none | Workspace paths and schema version |
 | `database.integrityCheck` | none | SQLite integrity result |
 | `backup.create` | none | New backup path |
@@ -128,7 +129,8 @@ Action names and JSON field names are case-sensitive. Unknown actions and invali
 
 The shared library exports:
 
-- `pdf_workspace_core_version()`
+- `pdf_workspace_core_version()` — crate version string
+- `pdf_workspace_core_api_version()` — integer major version of the native/JSON contract
 - `pdf_workspace_core_initialize_workspace_json(root_utf8)`
 - `pdf_workspace_core_execute_json(root_utf8, request_json)` — one-shot convenience call
 - `pdf_workspace_core_create(root_utf8, out_handle)` — creates a reusable core instance
