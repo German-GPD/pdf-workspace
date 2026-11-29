@@ -165,11 +165,16 @@ async function saveRecent(item: RecentDocument) {
 async function persistReadingPosition() {
   if (!isTauri() || !activeDocumentId) return;
   try {
-    await coreCall("documents.updatePosition", {
+    const saved = await coreCall<CoreRecentDocument>("documents.updatePosition", {
       id: activeDocumentId,
       page: currentPage,
       zoom: scale,
     });
+    if (coreRecentCache) {
+      coreRecentCache = coreRecentCache.map((item) => item.path === saved.document.path
+        ? { ...item, lastPage: saved.lastPage, zoom: saved.zoom }
+        : item);
+    }
   } catch (error) {
     showToast(error instanceof Error ? error.message : "Не удалось сохранить позицию чтения.");
   }
