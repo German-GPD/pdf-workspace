@@ -1,57 +1,132 @@
-# Roadmap
+# PDF Workspace — Development Roadmap
 
-The roadmap is a planning document. Items are goals, not completed features.
+**Last synchronized:** 2026-11-29  
+**Current application version:** 0.2.0  
+**Current project indicator:** 20% · Early MVP
 
-## Phase 0 — Foundation
-- [x] Create the repository.
-- [x] Establish the product direction and initial folder layout.
-- [ ] Select and add the project license.
-- [ ] Finalize the architecture decisions.
-- [ ] Define visual design tokens and interaction rules.
-- [ ] Define contribution and release policies.
+This roadmap describes the remaining work from the existing functional MVP. Checked items mean that the corresponding capability or project artifact exists in the repository; they do not imply that every edge case has been tested or that the feature is release-ready.
 
-## Phase 1 — Design
-- [ ] Monic Control Bar interaction model.
-- [ ] Main workspace and library wireframes.
-- [ ] PDF viewer layout and compact/focus modes.
-- [ ] Light and dark themes.
-- [ ] Settings and toolbar customization.
-- [ ] Website design system and page map.
+## Development and review rules
 
-## Phase 2 — Application foundation
-- [ ] Tauri 2 + Rust project setup.
-- [ ] WebView2 runtime and installer strategy.
-- [ ] Secure IPC and filesystem boundaries.
-- [ ] Local data location and SQLite schema.
-- [ ] Window controls and native behavior.
+1. Work proceeds in numbered stages.
+2. At the end of each stage, development pauses for the project owner's review.
+3. The next stage starts only after explicit approval.
+4. Do not run builds or tests unless the project owner explicitly asks for them. Code and documentation changes can still be reviewed statically.
+5. Do not mark a feature complete merely because files or UI controls exist; implementation must be inspected and the feature must be verified.
+6. Update the README progress indicator gradually after completed and reviewed work. The percentage is a manual project indicator, not a code-coverage metric.
 
-## Phase 3 — PDF workspace
-- [ ] Open and view PDF files.
-- [ ] Search, zoom, page navigation, and thumbnails.
-- [ ] Library import and recent-file history.
-- [ ] Reading-state persistence.
-- [ ] Overlay annotations and undo/redo.
-- [ ] Notes, bookmarks, and favorites.
-- [ ] Export annotated copies.
+## Stage 0 — Repository audit
 
-## Phase 4 — Personalization
-- [ ] Configurable Monic Control Bar.
-- [ ] Light/dark theme selection.
-- [ ] Keyboard shortcuts.
-- [ ] Compact and focus modes.
-- [ ] User-selected data location.
+**Status: accepted**
 
-## Phase 5 — Website and release
-- [ ] Trilingual GitHub Pages website (RU / EN / ES).
-- [ ] Screenshots and product illustrations.
-- [ ] Release download links.
-- [ ] Changelog and documentation.
-- [ ] Automated build and release checks.
-- [ ] Signed / integrity-checked update workflow.
-- [ ] First public release.
+- [x] Inspect the existing repository and current application structure.
+- [x] Identify the implemented MVP features and current technology stack.
+- [x] Identify documentation drift and known architectural gaps.
+- [x] Establish staged development with owner review between stages.
 
-## Release principles
-- Never show a download button for a build that does not exist.
-- Publish release notes and supported Windows versions.
-- Verify installer artifacts before linking them.
-- Keep the website's status and download information synchronized with GitHub Releases.
+## Stage 1 — Documentation and project baseline
+
+**Status: in progress**
+
+- [x] Synchronize the architecture document with the actual repository.
+- [x] Distinguish current implementation from planned technology and features.
+- [x] Record current frontend, Rust, PDF, and persistence boundaries.
+- [ ] Synchronize this roadmap with the actual MVP and agreed stage order.
+- [ ] Review README wording so planned features are not presented as shipped functionality.
+- [ ] Owner review and acceptance.
+
+## Stage 2 — Stabilize and modularize the existing MVP
+
+- [ ] Map the current `main.ts` responsibilities and identify safe module boundaries.
+- [ ] Separate PDF loading/rendering/navigation/search.
+- [ ] Separate annotation state, drawing, persistence, and export.
+- [ ] Separate recent documents and library behavior.
+- [ ] Separate appearance/settings and updater flows.
+- [ ] Keep behavior unchanged while extracting modules.
+- [ ] Document manual verification scenarios; do not run them without authorization.
+- [ ] Owner review and acceptance.
+
+## Stage 3 — Persistence and document model
+
+- [ ] Specify document identity and behavior for moved/renamed files.
+- [ ] Decide whether SQLite is appropriate for structured metadata.
+- [ ] Define schema, migrations, backup, and recovery strategy before implementation.
+- [ ] Plan migration from existing localStorage data.
+- [ ] Implement persistence only after the design is reviewed.
+- [ ] Owner review and acceptance.
+
+## Stage 4 — PDF workspace improvements
+
+- [ ] Improve document loading and error recovery.
+- [ ] Add rotation and two-page viewing.
+- [ ] Improve search navigation and result feedback.
+- [ ] Add bookmarks and notes.
+- [ ] Add annotation tools and undo/redo.
+- [ ] Improve export reliability while preserving source files.
+- [ ] Owner review and acceptance.
+
+## Stage 5 — Monic Control Bar
+
+- [ ] Finalize the toolbar interaction model.
+- [ ] Implement action visibility and ordering.
+- [ ] Implement groups, overflow, and adaptive behavior.
+- [ ] Add icon/label display modes.
+- [ ] Add keyboard access and tooltips.
+- [ ] Preserve native window controls and document workspace space.
+- [ ] Owner review and acceptance.
+
+## Stage 6 — Library and personalization
+
+- [ ] Add folders, collections, and favorites.
+- [ ] Add sorting and filtering.
+- [ ] Add settings persistence and reset behavior.
+- [ ] Improve light/dark themes and system accent handling.
+- [ ] Add compact and focus modes.
+- [ ] Define data-location selection and migration behavior.
+- [ ] Owner review and acceptance.
+
+## Stage 7 — Windows stabilization and BETA checkpoint
+
+- [ ] Define supported Windows versions and WebView2 requirements.
+- [ ] Review Tauri capabilities and filesystem permissions.
+- [ ] Prepare installer and update-signing configuration.
+- [ ] Document manual test scenarios for core workflows.
+- [ ] Verify installer, update, and recovery paths when authorized.
+- [ ] Fix issues found during owner testing.
+- [ ] **Reach 70% only when the project owner confirms that the application works well and explicitly approves BETA.**
+
+## Stage 8 — Website and public release
+
+- [ ] Review and finish the active website in `web/`.
+- [ ] Keep Russian, English, and Spanish content synchronized.
+- [ ] Add genuine screenshots and feature documentation.
+- [ ] Publish download links only for existing release assets.
+- [ ] Prepare changelog, license, and release notes.
+- [ ] Publish the first approved public release.
+
+## Stage 9 — Linux compatibility
+
+- [ ] Choose and document the Linux support strategy.
+- [ ] Review Tauri packaging and WebKitGTK requirements.
+- [ ] Check filesystem, dialogs, updates, and file associations.
+- [ ] Verify supported distributions and installation instructions.
+- [ ] Owner review and acceptance.
+
+## Stage 10 — Stable 1.0
+
+- [ ] Complete release-critical functionality.
+- [ ] Resolve known critical and high-priority defects.
+- [ ] Review privacy, security, licensing, and update behavior.
+- [ ] Publish final documentation and release notes.
+- [ ] **Reach 100% only after the project owner accepts the stable 1.0 release.**
+
+## Progress policy
+
+| Range | Meaning |
+|---|---|
+| 0–69% | Active development |
+| **70%** | Owner-approved BETA milestone |
+| 71–99% | BETA testing, fixes, compatibility, and release preparation |
+| **100%** | Owner-approved stable 1.0 |
+
+The current README baseline remains **20%** until this documentation stage is reviewed and accepted. Progress must not be increased just because planned work has been written down.
