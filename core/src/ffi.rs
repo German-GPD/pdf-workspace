@@ -134,6 +134,15 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
             &string(&payload, "kind")?,
             required(&payload, "payload")?,
         ).map_err(|e| e.to_string())?),
+        "annotations.replace" => {
+            let items: Vec<crate::models::AnnotationInput> = serde_json::from_value(
+                required(&payload, "items")?.clone()
+            ).map_err(|error| format!("Invalid annotation items: {error}"))?;
+            to_json(core.replace_annotations(
+                &string(&payload, "documentId")?,
+                &items,
+            ).map_err(|e| e.to_string())?)
+        },
         "annotations.list" => to_json(core.list_annotations(
             &string(&payload, "documentId")?,
             payload.get("page").and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok()),
