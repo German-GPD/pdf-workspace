@@ -205,6 +205,30 @@ impl Core {
         Ok(destination.to_string_lossy().into_owned())
     }
 
+    pub fn prune_backups(&self, keep_latest: usize) -> CoreResult<u32> {
+        let backup_root = self.root.join("backups");
+        let keep_latest = keep_latest.clamp(1, 100);
+        let mut entries = std::fs::read_dir(&backup_root)?
+            .filter_map(Result::ok)
+            .filter_map(|entry| {
+                let file_type = entry.file_type().ok()?;
+                if !file_type.is_file() || entry.path().extension().and_then(|ext| ext.to_str()) != Some("sqlite3") {
+                    return None;
+                }
+                let modified = entry.metadata().ok()?.modified().ok()?;
+                Some((entry.path(), modified))
+            })
+            .collect::<Vec<_>>();
+
+        entries.sort_by(|left, right| right.1.cmp(&left.1));
+        let mut removed = 0_u32;
+        for (path, _) in entries.into_iter().skip(keep_latest) {
+            std::fs::remove_file(path)?;
+            removed = removed.saturating_add(1);
+        }
+        Ok(removed)
+    }
+
     pub fn restore_backup(&self, path: &str) -> CoreResult<String> {
         let backup_root = self.root.join("backups").canonicalize()?;
         let candidate = Path::new(path).canonicalize()?;
