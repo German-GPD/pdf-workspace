@@ -417,6 +417,18 @@ mod tests {
         let unknown = execute(&core, json!({"action":"not.real"}));
         assert!(unknown.is_err());
 
+        let invalid_page_count = execute(&core, json!({
+            "action":"documents.register",
+            "payload":{"path":"bad.pdf","fileName":"bad.pdf","pageCount":-1}
+        }));
+        assert!(invalid_page_count.is_err());
+
+        let invalid_page_type = execute(&core, json!({
+            "action":"annotations.list",
+            "payload":{"documentId":id,"page":"two"}
+        }));
+        assert!(invalid_page_type.is_err());
+
         drop(core);
         std::fs::remove_dir_all(root).expect("test workspace should be removable");
     }
