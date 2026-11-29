@@ -442,6 +442,9 @@ mod tests {
         core.add_document_to_collection(&collection.id, &document.id)
             .expect("document should be added to collection");
         assert_eq!(core.list_collections().unwrap()[0].document_count, 1);
+        assert_eq!(core.list_collection_documents(&collection.id).unwrap().len(), 1);
+        core.update_collection(&collection.id, "Study material", Some("Updated description"))
+            .expect("collection should be editable");
 
         core.save_annotation(&document.id, 2, "pen", &json!({"points":[[0.1,0.2]]}))
             .expect("annotation should be saved");
