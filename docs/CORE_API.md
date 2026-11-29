@@ -11,7 +11,8 @@ The Rust core is the owner of workspace persistence and document-domain records.
 - `core/src/documents.rs` — document records, recent history, favorites, and library membership.
 - `core/src/library.rs` — collections and document membership.
 - `core/src/annotations.rs` — annotations and bookmarks.
-- `core/src/settings.rs` — JSON settings.
+- `core/src/notes.rs` — page-linked notes.
+- `core/src/settings.rs` — validated JSON settings.
 - `core/src/ffi.rs` — JSON action dispatcher, one-shot C ABI, and reusable native handles.
 - `core/include/pdf_workspace_core.h` — native C header.
 
