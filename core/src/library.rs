@@ -89,7 +89,7 @@ pub fn list_collection_documents(connection: &Connection, collection_id: &str) -
 
     let mut statement = connection.prepare(
         "SELECT d.id, d.path, d.file_name, d.file_size, d.page_count, d.added_at,
-                d.last_opened_at, d.is_favorite, d.is_in_library
+                d.last_opened_at, d.is_favorite, d.is_in_library, d.content_hash
          FROM collection_documents cd
          JOIN documents d ON d.id = cd.document_id
          WHERE cd.collection_id = ?1
@@ -105,6 +105,7 @@ pub fn list_collection_documents(connection: &Connection, collection_id: &str) -
         last_opened_at: row.get(6)?,
         is_favorite: row.get::<_, i64>(7)? != 0,
         is_in_library: row.get::<_, i64>(8)? != 0,
+        content_hash: row.get(9)?,
     }))?;
     rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
 }
