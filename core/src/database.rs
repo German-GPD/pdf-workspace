@@ -322,6 +322,7 @@ impl Database {
 #[cfg(test)]
 mod tests {
     use super::Database;
+    use rusqlite::Connection;
 
     #[test]
     fn rejects_inconsistent_schema_migration_history() {
