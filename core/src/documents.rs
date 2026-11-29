@@ -1,4 +1,5 @@
 use rusqlite::{params, Connection, OptionalExtension};
+use std::io::Read;
 use uuid::Uuid;
 
 use crate::error::{CoreError, CoreResult};
@@ -198,6 +199,12 @@ pub fn relocate(connection: &Connection, id: &str, new_path: &str, new_file_name
             .is_some_and(|value| value.eq_ignore_ascii_case("pdf"))
     {
         return Err(CoreError::InvalidInput("Relocated document must point to an existing PDF file".into()));
+    }
+    let mut file = std::fs::File::open(&resolved)?;
+    let mut header = [0_u8; 1024];
+    let read = file.read(&mut header)?;
+    if !header[..read].windows(5).any(|window| window == b"%PDF-") {
+        return Err(CoreError::InvalidInput("Relocated file does not contain a PDF header".into()));
     }
     let file_size = std::fs::metadata(&resolved)?.len().min(i64::MAX as u64) as i64;
     let new_path = resolved.to_string_lossy().into_owned();
