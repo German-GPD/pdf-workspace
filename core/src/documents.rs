@@ -149,6 +149,14 @@ pub fn relocate(connection: &Connection, id: &str, new_path: &str, new_file_name
     if new_path.is_empty() || new_file_name.is_empty() {
         return Err(CoreError::InvalidInput("New document path and file name are required".into()));
     }
+    let resolved = std::path::Path::new(new_path).canonicalize()?;
+    if !resolved.is_file()
+        || !resolved.extension().and_then(|value| value.to_str())
+            .is_some_and(|value| value.eq_ignore_ascii_case("pdf"))
+    {
+        return Err(CoreError::InvalidInput("Relocated document must point to an existing PDF file".into()));
+    }
+    let new_path = resolved.to_string_lossy().into_owned();
     let changed = connection.execute(
         "UPDATE documents SET path = ?2, file_name = ?3 WHERE id = ?1",
         params![id, new_path, new_file_name],
