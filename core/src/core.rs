@@ -854,6 +854,11 @@ mod tests {
             Some(2048),
             Some(12),
         ).expect("document should register");
+        let favorite = core.set_document_favorite(&document.id, true).unwrap();
+        assert!(favorite.is_favorite);
+        let in_library = core.set_document_in_library(&document.id, true).unwrap();
+        assert!(in_library.is_in_library);
+
         let opened = core.mark_document_opened(&document.id, 3, 1.25)
             .expect("document should be marked as opened");
         let updated_position = core.update_reading_position(&document.id, 7, 1.5)
@@ -871,6 +876,11 @@ mod tests {
         assert_eq!(core.list_collection_documents(&collection.id).unwrap().len(), 1);
         core.update_collection(&collection.id, "Study material", Some("Updated description"))
             .expect("collection should be editable");
+        core.remove_document_from_collection(&collection.id, &document.id).unwrap();
+        assert!(core.list_collection_documents(&collection.id).unwrap().is_empty());
+        core.add_document_to_collection(&collection.id, &document.id).unwrap();
+        core.delete_collection(&collection.id).unwrap();
+        assert!(core.list_collections().unwrap().is_empty());
 
         core.save_annotation(&document.id, 2, "pen", &json!({"points":[[0.1,0.2]]}))
             .expect("annotation should be saved");
@@ -897,10 +907,15 @@ mod tests {
             },
         ]).expect("annotation set should be replaced atomically");
         assert_eq!(core.list_annotations(&document.id, None).unwrap().len(), 2);
+        let annotation_to_delete = core.list_annotations(&document.id, None).unwrap().remove(0);
+        core.delete_annotation(&annotation_to_delete.id).unwrap();
+        assert_eq!(core.list_annotations(&document.id, None).unwrap().len(), 1);
 
-        core.add_bookmark(&document.id, 4, "Important page")
+        let bookmark = core.add_bookmark(&document.id, 4, "Important page")
             .expect("bookmark should be created");
         assert_eq!(core.list_bookmarks(&document.id).unwrap().len(), 1);
+        core.delete_bookmark(&bookmark.id).unwrap();
+        assert!(core.list_bookmarks(&document.id).unwrap().is_empty());
 
         let note = core.create_note(&document.id, 5, "Meeting", "Review the highlighted section")
             .expect("note should be created");
@@ -920,6 +935,8 @@ mod tests {
         assert_eq!(core.integrity_check().unwrap(), "ok");
         let backup_path = core.create_backup().expect("database backup should be created");
         assert_eq!(core.verify_backup(&backup_path).unwrap(), "ok");
+        core.clear_recent_documents().unwrap();
+        assert!(core.list_recent_documents(10).unwrap().is_empty());
 
         drop(core);
         std::fs::remove_dir_all(root).expect("test workspace should be removable");
