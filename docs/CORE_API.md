@@ -96,6 +96,8 @@ Supported actions:
 | `library.setDocumentMembership` | `id`, `inLibrary` | Updated document |
 | `library.createCollection` | `name`, optional `description` | Collection |
 | `library.listCollections` | none | Collections and document counts |
+| `library.listCollectionDocuments` | `collectionId` | Documents in a collection |
+| `library.updateCollection` | `id`, `name`, optional `description` | Updated collection |
 | `library.addDocument` | `collectionId`, `documentId` | null |
 | `library.removeDocument` | `collectionId`, `documentId` | null |
 | `library.deleteCollection` | `id` | null |
