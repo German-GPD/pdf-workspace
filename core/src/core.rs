@@ -948,6 +948,13 @@ mod tests {
         let managed_path = std::path::Path::new(&imported.path).to_path_buf();
         assert!(managed_path.is_file());
         assert_eq!(core.list_library_documents(None).unwrap().len(), 1);
+
+        // A managed file can be edited outside the app; stale hashes must not cause a false dedupe.
+        std::fs::write(&managed_path, b"%PDF-1.7\\nmodified managed copy").unwrap();
+        let reimported = core.import_pdf_into_library(source.to_str().unwrap(), Some(1)).unwrap();
+        assert_ne!(reimported.id, imported.id);
+        assert_eq!(core.list_library_documents(None).unwrap().len(), 2);
+
         core.remove_managed_pdf(&imported.id).unwrap();
         assert!(!managed_path.exists());
         assert!(source.is_file(), "the original PDF must remain untouched");
