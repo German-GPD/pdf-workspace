@@ -93,6 +93,7 @@ fn recover_managed_trash(root: &Path, connection: &rusqlite::Connection) -> Core
 pub struct Core {
     root: PathBuf,
     database: Mutex<Database>,
+    file_operations: Mutex<()>,
 }
 
 impl Core {
@@ -106,6 +107,7 @@ impl Core {
         Ok(Self {
             root,
             database: Mutex::new(database),
+            file_operations: Mutex::new(()),
         })
     }
 
@@ -236,6 +238,7 @@ impl Core {
     /// Copies a validated PDF into the application-managed library and registers it.
     /// The copied file is removed if database registration fails.
     pub fn import_pdf_into_library(&self, source_path: &str, page_count: Option<u32>) -> CoreResult<Document> {
+        let _file_operation = self.file_operations.lock().map_err(|_| CoreError::LockPoisoned)?;
         let source_path = source_path.trim();
         if source_path.is_empty() {
             return Err(CoreError::InvalidInput("Source PDF path is required".into()));
