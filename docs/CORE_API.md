@@ -209,7 +209,7 @@ This is an interop example, not a compiled or verified C# host. The native libra
 
 ## Legacy data migration
 
-The current Tauri frontend still uses localStorage for its live UI state. On desktop startup it sends a snapshot of the existing recent list, library list, annotation groups, and theme to `migration.importLegacy`.
+The earlier MVP stored recent documents, library entries, annotations, and theme in localStorage. On desktop startup, the Tauri frontend sends that legacy snapshot to `migration.importLegacy`. After migration, desktop history, library membership, annotations, and theme use the Rust Core API and SQLite. Browser-only mode retains localStorage as its fallback.
 
 The core validates the snapshot shape, imports it in one SQLite transaction, and writes a migration marker only after success. Empty or malformed snapshots are rejected without consuming the one-time marker. Repeated calls return `alreadyImported: true`. The original localStorage values are not deleted or rewritten by this migration.
 
