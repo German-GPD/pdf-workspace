@@ -362,7 +362,9 @@ impl Core {
     /// The file is first moved to a private trash staging area; if the database
     /// transaction fails, the file is moved back to its original location.
     pub fn remove_managed_pdf(&self, id: &str) -> CoreResult<()> {
-        let document = self.get_document(id)?
+        let _file_operation = self.file_operations.lock().map_err(|_| CoreError::LockPoisoned)?;
+        let mut db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        let document = documents::get(db.connection(), id)?
             .ok_or_else(|| CoreError::NotFound(format!("Document '{id}'")))?;
         let library_root = self.root.join("library").canonicalize()?;
         let original = Path::new(&document.path);
@@ -390,12 +392,7 @@ impl Core {
             None
         };
 
-        let removal = (|| -> CoreResult<()> {
-            let mut db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
-            db.transaction(|transaction| documents::remove(transaction, id))
-        })();
-
-        if let Err(error) = removal {
+        if let Err(error) = db.transaction(|transaction| documents::remove(transaction, id)) {
             if let Some((original_path, trash_path)) = staged {
                 let _ = std::fs::rename(trash_path, original_path);
             }
