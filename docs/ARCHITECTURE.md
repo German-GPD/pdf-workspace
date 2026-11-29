@@ -1,190 +1,198 @@
 # PDF Workspace — Architecture
 
-**Status:** initial proposal; implementation has not started.
+**Document status:** synchronized with the repository snapshot on 2026-11-29.  
+**Application version:** 0.2.0  
+**Product status:** early functional MVP; not a BETA release.
+
+This document distinguishes implemented behavior from planned architecture. A technology or module listed as planned must not be treated as an existing implementation.
 
 ## 1. Product direction
 
-PDF Workspace is a free, Windows-first, offline-first PDF workspace. The application should prioritize the document canvas and keep controls compact, discoverable, and customizable.
+PDF Workspace is a Windows-first, local-first desktop application for reading and annotating PDF documents. The document remains the primary focus; controls should be compact, clear, and configurable.
 
-### Confirmed interface decisions
-- Windows Native visual direction.
-- Balanced density.
-- Windows system accent color.
-- Square geometry; no decorative corner rounding.
-- Light and dark themes, selected during installation and changeable later.
-- Adaptive Monic Control Bar.
-- Toolbar actions are user-configurable: visibility, order, grouping, and presentation.
-- The PDF viewing area receives the largest practical share of the window.
+### Current product direction
+- Windows-first desktop experience built with Tauri 2.
+- Square geometry, restrained surfaces, and compact controls.
+- Light and dark themes.
+- PDF viewing, document-wide text search, page navigation, and zoom.
+- Pen and highlighter annotations stored locally.
+- Export annotated documents as a separate PDF copy.
+- Local recent-document history and a basic library.
 
-## 2. Planned technology
+### Planned product direction
+- A full document library with folders, collections, favorites, and metadata.
+- Bookmarks, notes, richer annotation tools, and workspace restoration.
+- The adaptive, configurable **Monic Control Bar**.
+- A more complete settings and personalization system.
+- Linux compatibility work after the Windows experience is stabilized.
 
-| Layer | Direction | Responsibility |
-|---|---|---|
-| Desktop shell | Tauri 2 | Window, native integration, packaging |
-| Backend | Rust | Files, storage, commands, export, updates |
-| Web runtime | WebView2 | Windows web-based interface |
-| Frontend | TypeScript | Application UI and interactions |
-| PDF rendering | PDF.js | PDF pages, text layer, search |
-| Annotation layer | SVG / Canvas | Overlay tools and selections |
-| Local database | SQLite | Metadata, settings, history, bookmarks |
-| Build tooling | Cargo + Vite | Development and packaging |
-
-The frontend framework is not selected yet. Vanilla TypeScript and Svelte remain candidates.
-
-All dependency licenses, export capabilities, and compatibility requirements must be checked before implementation.
-
-## 3. Planned repository layout
+## 2. Repository layout — current
 
 ```text
 pdf-workspace/
 ├── app/
-│   ├── src/                         # Frontend application (future)
-│   │   ├── components/
-│   │   │   └── monic-control-bar/
-│   │   ├── pages/
-│   │   ├── pdf/
-│   │   ├── annotations/
-│   │   ├── library/
-│   │   ├── settings/
-│   │   ├── styles/
-│   │   └── main.ts
-│   └── src-tauri/                   # Rust + Tauri backend (future)
-│       ├── src/
-│       │   ├── commands/
-│       │   ├── database/
-│       │   ├── library/
-│       │   ├── annotations/
-│       │   ├── export/
-│       │   ├── updates/
-│       │   └── main.rs
+│   ├── index.html
+│   ├── package.json
+│   ├── src/
+│   │   ├── main.ts              # Current frontend entry point and application logic
+│   │   ├── style.css            # Current application styles
+│   │   └── vite-env.d.ts
+│   └── src-tauri/
+│       ├── Cargo.toml
+│       ├── tauri.conf.json
+│       ├── tauri.release.conf.json
 │       ├── capabilities/
-│       └── icons/
-├── website/                         # Independent GitHub Pages site
-│   ├── assets/
-│   │   ├── images/
-│   │   ├── icons/
-│   │   └── stickers/
-│   ├── css/
-│   ├── js/
-│   ├── locales/
-│   │   ├── ru/
-│   │   ├── en/
-│   │   └── es/
-│   ├── pages/
-│   └── index.html
+│       ├── icons/
+│       └── src/
+│           ├── lib.rs           # Tauri builder and plugin registration
+│           └── main.rs          # Desktop entry point
+├── assets/                      # Repository / README assets
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── ROADMAP.md
 │   └── decisions/
-├── .github/
-│   └── workflows/
-├── .gitignore
-├── LICENSE                         # Pending license decision
+├── web/                         # Current static project website
+├── website/                     # Separate scaffold; not the active website yet
+├── .github/workflows/
+├── LICENSE
 └── README.md
 ```
 
-This is a target layout, not a claim that the application or website has already been implemented. Empty future directories may not appear in Git until they contain files.
+The current frontend is intentionally small and mostly centralized in `app/src/main.ts` and `app/src/style.css`. This is the existing MVP structure, not the desired final modular architecture. Refactoring into focused modules is planned as a separate development stage.
 
-## 4. Application areas
+## 3. Implemented technology
 
-### Main workspace
-- Home / start page
-- PDF library
-- Recent documents
-- Favorites
-- Bookmarks
-- Notes
-- PDF viewer
-- Settings
+| Layer | Current implementation | Notes |
+|---|---|---|
+| Desktop shell | Tauri 2 | Native desktop window and plugin integration |
+| Backend language | Rust | Current Rust entry point registers Tauri plugins; custom domain commands are not yet organized into modules |
+| Windows web runtime | WebView2 | Used by the Windows Tauri desktop application |
+| Frontend | TypeScript + Vite | Current UI uses browser DOM APIs and CSS; no Vue framework is configured |
+| PDF rendering | PDF.js (`pdfjs-dist`) | Loads and renders PDF pages |
+| PDF export | PDF-lib (`pdf-lib`) | Used for producing annotated PDF copies |
+| Annotation display | Canvas | Overlay for pen and highlighter strokes |
+| Local persistence | Browser localStorage and Tauri filesystem APIs | Recent items, library entries, and annotation data; persistence is not yet unified in a database |
+| Build tooling | Cargo + Vite + Tauri CLI | Configured in the application package |
 
-### Monic Control Bar
-- Adaptive layout based on the active area and available width.
-- User-defined actions, order, visibility, groups, and icon/label presentation.
-- Overflow menu for less-used actions.
-- Keyboard navigation and accessible tooltips.
-- Custom Windows titlebar behavior must preserve drag, resize, minimize, maximize/restore, close, and snap behavior.
+The dependency manifest currently includes Tauri API plugins for dialog, filesystem, updater, and process operations. The Rust application registers dialog, filesystem, persisted-scope, updater, and process plugins.
 
-### Document handling
-- **Open** keeps the source file in its original location and adds it to recent history.
-- **Add to library** imports a managed copy into the user's chosen library.
-- Removing an item from the library must not silently delete the original source file.
-- Store document metadata separately from PDF bytes.
-- Remember last page, zoom, and reading position.
+## 4. Current application behavior
 
-### Annotations
-- Store annotations separately from the original PDF.
-- Use stable PDF-page coordinates, not CSS pixel coordinates.
-- Support undo/redo and crash recovery.
-- Export an annotated copy; preserve the original file.
-- Allow annotations to be hidden to inspect the original page.
+The following functionality is present in the 0.2.0 codebase and is described as MVP functionality, not as a fully polished or comprehensively tested release:
 
-### Data location
-During setup, the user should be able to choose a data location. Candidate modes:
-- Portable folder near the application.
-- User Documents folder.
-- Custom folder or drive.
+- Open a PDF through the desktop file dialog; a browser file-input fallback is also present.
+- Render PDF pages with PDF.js.
+- Navigate between pages and change zoom.
+- Search text across the document.
+- Draw with a pen or highlighter on a separate canvas overlay.
+- Persist annotation data locally.
+- Export an annotated PDF as a separate copy, preserving the original file.
+- Maintain recent-document and basic library lists locally.
+- Switch between light and dark appearance.
+- Check for application updates through the Tauri updater integration.
 
-A possible data layout:
+The current data model is lightweight. Recent documents, library entries, and annotations use localStorage; opening and reading desktop files use Tauri filesystem APIs. There is no SQLite dependency in the current package manifests.
+
+## 5. Current boundaries and known architectural debt
+
+These are deliberate targets for stabilization and refactoring, not claims that the current MVP already solves them.
+
+1. **Frontend modularity:** application behavior is concentrated in `main.ts`; separate modules are needed for PDF rendering, search, annotations, library/history, settings, and updater behavior.
+2. **Persistence:** localStorage is simple but is not a robust long-term data layer for a growing library. A database choice and migration strategy remain open.
+3. **Rust domain layer:** the current Rust entry point registers plugins; domain-specific commands and services still need a clear structure.
+4. **Error handling:** file access, malformed PDFs, export failures, and interrupted operations need systematic handling and recovery.
+5. **Document identity:** path-based local keys need a more resilient strategy for renamed, moved, or duplicated files.
+6. **Testing:** automated and manual coverage must be expanded before any BETA claim.
+7. **Security:** keep Tauri capabilities narrow, validate file operations, and treat imported PDFs as untrusted input.
+
+## 6. Target modular architecture
+
+The following is a target for upcoming refactoring. Do not create empty modules solely to make the tree look complete; introduce them when functionality is moved and verified.
 
 ```text
-PDF Workspace Data/
-├── Library/
-├── Database/
-├── Annotations/
-├── Thumbnails/
-├── Backups/
-└── Cache/
+app/
+├── src/
+│   ├── app/                 # App startup and shared lifecycle
+│   ├── components/          # Reusable UI components
+│   ├── pdf/                 # Loading, rendering, navigation, search
+│   ├── annotations/         # Drawing model, tools, persistence, export
+│   ├── library/             # Library, recent files, collections
+│   ├── settings/            # Preferences and appearance
+│   ├── updater/             # Update checks and user flow
+│   ├── styles/              # Tokens, themes, component styles
+│   └── main.ts              # Small application entry point
+└── src-tauri/
+    └── src/
+        ├── commands/        # Narrow Tauri command boundary
+        ├── storage/         # Persistent data and migrations
+        ├── files/           # Validated filesystem operations
+        ├── updates/         # Update-related backend logic
+        ├── lib.rs
+        └── main.rs
 ```
 
-The final paths and migration behavior are not decided yet.
+## 7. Data and storage direction
 
-## 5. Website
+### Current
+- Recent documents, library entries, and annotation records are stored in localStorage.
+- PDF files remain in their source locations when opened.
+- Desktop file access is performed through Tauri filesystem APIs.
+- The current implementation does not include SQLite.
 
-The website is a separate static project under `website/`, intended for GitHub Pages. It must not be bundled into the desktop application's runtime.
+### Planned
+- Evaluate SQLite for structured metadata such as document records, recent history, bookmarks, notes, settings, and collections.
+- Keep PDF bytes separate from metadata.
+- Define a versioned schema and safe migrations before adopting a database.
+- Define backups and recovery for user-created data.
+- Allow a user-selected data location only after path handling and migration behavior are specified.
 
-### Languages
-- Russian (`ru`)
-- English (`en`)
-- Spanish (`es`)
+No database migration should be introduced until the current data model and migration requirements have been documented.
 
-### Planned pages and sections
-- Product landing page
-- Features
-- Interface preview / screenshots
-- Download page with release links
-- System requirements
-- Changelog
-- Documentation and support
-- GitHub and contribution links
+## 8. Monic Control Bar
 
-### Website requirements
-- Match the desktop application's design language.
-- Responsive and fast, including on weaker devices.
-- Accessible navigation and visible keyboard focus.
-- Language selector with persistent preference.
-- Download buttons must point to real published releases only.
-- No fake download counters, fabricated reviews, or placeholder claims presented as facts.
-- Images, icons, and stickers must have clear licensing and optimized formats.
+**Status: planned; not implemented as the full configurable toolbar.**
 
-GitHub Pages should be configured to publish from the `website/` directory on the selected branch, once the website is ready.
+The intended reusable toolbar should support:
+- Reordering actions.
+- Showing and hiding individual actions.
+- Icon-only, label-only, and combined presentation.
+- Grouping related commands.
+- Context-sensitive actions and an overflow menu.
+- Keyboard navigation and accessible tooltips.
+- Restoring default configuration.
 
-## 6. Security and reliability
+The toolbar must adapt to available width without obscuring document content. Custom title-bar work must preserve standard Windows drag, resize, snap, minimize, maximize/restore, and close behavior.
 
-- Use narrowly scoped Tauri capabilities and permissions.
-- Validate paths and file operations in the Rust backend.
-- Do not expose unrestricted filesystem access to the WebView.
-- Treat PDFs and imported files as untrusted input.
-- Verify update signatures / integrity before installation.
-- Keep originals safe during annotation and export operations.
-- Provide recoverable local backups for user-created data.
+## 9. Website boundary
 
-## 7. Open decisions
+- `web/` is the current static website project referenced by the README.
+- `website/` is a separate scaffold and is not the active website implementation.
+- The website must remain separate from the desktop application's runtime.
+- Download links must point only to real published releases.
+- RU / EN / ES content should stay synchronized.
 
-- Frontend framework: Vanilla TypeScript or Svelte.
+The future application UI redesign is a separate project stage. The current frontend remains TypeScript + CSS + Vite; adopting Vue or another framework requires an explicit architecture decision before implementation.
+
+## 10. Security and reliability principles
+
+- Use narrowly scoped Tauri capabilities and plugin permissions.
+- Keep privileged filesystem operations behind the Tauri boundary.
+- Validate paths and user-controlled file operations.
+- Treat imported PDFs as untrusted input.
+- Preserve the original PDF during annotation and export.
+- Verify update integrity/signatures before installation.
+- Make persistence and recovery behavior explicit.
+- Do not claim compatibility or reliability that has not been tested.
+
+## 11. Open decisions
+
+- Whether and when to adopt Vue for the frontend.
+- Frontend module boundaries and state-management approach.
+- SQLite adoption, schema, and migration strategy.
+- Robust document identity for moved or renamed files.
+- Annotation undo/redo and crash-recovery model.
 - Multi-document experience: tabs, split view, or both.
-- Exact annotation toolset for the first release.
-- Autosave strategy and recovery interval.
-- Portable-mode behavior and data migration.
-- PDF export library and its license compatibility.
-- Installer strategy and WebView2 runtime handling.
-- Project license.
+- Final Monic Control Bar interaction model.
+- Portable mode and user-selected data location.
+- Linux compatibility strategy.
+- Release signing, installer, and update distribution policy.
