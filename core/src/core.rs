@@ -512,6 +512,9 @@ mod tests {
         assert_eq!(core.list_documents(None, false).unwrap().len(), 1);
         assert_eq!(core.verify_backup(&safety_backup).unwrap(), "ok");
         assert_eq!(core.integrity_check().unwrap(), "ok");
+        core.create_backup().unwrap();
+        core.create_backup().unwrap();
+        assert!(core.prune_backups(1).unwrap() >= 1);
 
         drop(core);
         std::fs::remove_dir_all(root).expect("test workspace should be removable");
