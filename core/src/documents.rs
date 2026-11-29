@@ -136,6 +136,28 @@ pub fn list_recent(connection: &Connection, limit: u32) -> CoreResult<Vec<Recent
     rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
 }
 
+pub fn relocate(connection: &Connection, id: &str, new_path: &str, new_file_name: &str) -> CoreResult<Document> {
+    let new_path = new_path.trim();
+    let new_file_name = new_file_name.trim();
+    if new_path.is_empty() || new_file_name.is_empty() {
+        return Err(CoreError::InvalidInput("New document path and file name are required".into()));
+    }
+    let changed = connection.execute(
+        "UPDATE documents SET path = ?2, file_name = ?3 WHERE id = ?1",
+        params![id, new_path, new_file_name],
+    )?;
+    if changed == 0 {
+        return Err(CoreError::NotFound(format!("Document '{id}'")));
+    }
+    get(connection, id)?.ok_or_else(|| CoreError::NotFound(format!("Document '{id}'")))
+}
+
+pub fn clear_recent(connection: &Connection) -> CoreResult<()> {
+    connection.execute("DELETE FROM recent_documents", [])?;
+    connection.execute("UPDATE documents SET last_opened_at = NULL", [])?;
+    Ok(())
+}
+
 pub fn set_favorite(connection: &Connection, id: &str, favorite: bool) -> CoreResult<Document> {
     let changed = connection.execute(
         "UPDATE documents SET is_favorite = ?2 WHERE id = ?1",
