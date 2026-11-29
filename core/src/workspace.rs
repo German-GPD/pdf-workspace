@@ -1,8 +1,14 @@
 use serde::Serialize;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-const WORKSPACE_DIRECTORIES: [&str; 4] = ["library", "annotations", "backups", "cache"];
+const WORKSPACE_DIRECTORIES: [&str; 5] = [
+    "library",
+    "annotations",
+    "backups",
+    "cache",
+    "database",
+];
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,7 +23,13 @@ pub struct WorkspaceInfo {
     pub core_version: &'static str,
     pub platform: &'static str,
     pub app_data_dir: String,
+    pub database_path: String,
+    pub schema_version: i64,
     pub directories: Vec<WorkspaceDirectory>,
+}
+
+pub fn database_path(root: &Path) -> PathBuf {
+    root.join("database").join("pdf-workspace.sqlite3")
 }
 
 fn workspace_info_from(root: PathBuf) -> WorkspaceInfo {
@@ -33,6 +45,8 @@ fn workspace_info_from(root: PathBuf) -> WorkspaceInfo {
         core_version: env!("CARGO_PKG_VERSION"),
         platform: std::env::consts::OS,
         app_data_dir: root.to_string_lossy().into_owned(),
+        database_path: database_path(&root).to_string_lossy().into_owned(),
+        schema_version: 0,
         directories,
     }
 }
