@@ -11,7 +11,7 @@ pub fn save_annotation(
     kind: &str,
     payload: &serde_json::Value,
 ) -> CoreResult<AnnotationRecord> {
-    if page == 0 || kind.trim().is_empty() {
+    if page == 0 || kind.trim().is_empty() || kind.chars().count() > 40 {
         return Err(CoreError::InvalidInput("Annotation page and kind are required".into()));
     }
     let document = crate::documents::get(connection, document_id)?
