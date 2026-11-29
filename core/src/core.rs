@@ -482,6 +482,7 @@ impl Core {
     }
 
     pub fn prune_backups(&self, keep_latest: usize) -> CoreResult<u32> {
+        let _database_guard = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
         let backup_root = self.root.join("backups");
         let keep_latest = keep_latest.clamp(1, 100);
         let mut entries = std::fs::read_dir(&backup_root)?
@@ -537,6 +538,7 @@ impl Core {
     }
 
     pub fn verify_backup(&self, path: &str) -> CoreResult<String> {
+        let _database_guard = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
         let backup_root = self.root.join("backups").canonicalize()?;
         let candidate = Path::new(path).canonicalize()?;
         if !candidate.starts_with(&backup_root) {
