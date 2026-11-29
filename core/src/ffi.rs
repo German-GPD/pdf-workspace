@@ -106,10 +106,6 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
             core.remove_managed_pdf(&string(&payload, "id")?).map_err(|e| e.to_string())?;
             Ok(Value::Null)
         },
-        "library.removeManagedPdf" => {
-            core.remove_managed_pdf(&string(&payload, "id")?).map_err(|e| e.to_string())?;
-            Ok(Value::Null)
-        },
         "library.importPdf" => to_json(core.import_pdf_into_library(
             &string(&payload, "path")?,
             optional_u32(&payload, "pageCount")?,
