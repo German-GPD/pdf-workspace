@@ -67,7 +67,9 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 - [x] Add database integrity checks, consistent snapshots, guarded restore, and bounded backup retention.
 - [x] Implement the first atomic, idempotent import from existing localStorage data.
 - [x] Author regression tests for persistence, migration-history validation, backup/restore, managed PDF import, relocation, fingerprint duplicate detection, and JSON dispatch (not yet run).
-- [x] Add validated PDF import into managed storage and safe managed-copy deletion without touching original files.
+- [x] Add validated PDF import into managed storage, SHA-256 deduplication, and safe managed-copy deletion without touching original files.
+- [x] Recover interrupted managed-file deletion after an application crash without overwriting conflicting files.
+- [x] Verify backup schema history and foreign-key integrity before restore.
 - [x] Recover interrupted managed-file deletions on startup without overwriting conflicting files.
 - [x] Switch desktop history, library, annotations, and theme persistence to the Rust API; retain localStorage for browser fallback and one-time import.
 - [ ] Owner review and acceptance.
