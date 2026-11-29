@@ -67,6 +67,33 @@ impl Core {
         documents::list_recent(db.connection(), limit)
     }
 
+    pub fn relocate_document(&self, id: &str, new_path: &str, new_file_name: &str) -> CoreResult<Document> {
+        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        documents::relocate(db.connection(), id, new_path, new_file_name)
+    }
+
+    pub fn clear_recent_documents(&self) -> CoreResult<()> {
+        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        documents::clear_recent(db.connection())
+    }
+
+    pub fn create_backup(&self) -> CoreResult<String> {
+        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        let backup_name = format!("pdf-workspace-{}-{}.sqlite3", crate::now_unix(), uuid::Uuid::new_v4());
+        let destination = self.root.join("backups").join(backup_name);
+        db.backup_to(&destination)?;
+        Ok(destination.to_string_lossy().into_owned())
+    }
+
+    pub fn verify_backup(&self, path: &str) -> CoreResult<String> {
+        let backup_root = self.root.join("backups").canonicalize()?;
+        let candidate = Path::new(path).canonicalize()?;
+        if !candidate.starts_with(&backup_root) {
+            return Err(CoreError::InvalidInput("Backup must be located inside the workspace backups directory".into()));
+        }
+        Database::verify_file(&candidate)
+    }
+
     pub fn set_document_favorite(&self, id: &str, favorite: bool) -> CoreResult<Document> {
         let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
         documents::set_favorite(db.connection(), id, favorite)
