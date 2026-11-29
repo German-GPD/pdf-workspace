@@ -454,15 +454,26 @@ impl Core {
     /// Computes and persists a SHA-256 fingerprint for a registered PDF.
     pub fn fingerprint_document(&self, id: &str) -> CoreResult<Document> {
         use sha2::{Digest, Sha256};
-        use std::io::Read;
+        use std::io::{Read, Seek, SeekFrom};
 
         let document = self.get_document(id)?
             .ok_or_else(|| CoreError::NotFound(format!("Document '{id}'")))?;
         let path = Path::new(&document.path);
+        if !path.extension().and_then(|value| value.to_str())
+            .is_some_and(|value| value.eq_ignore_ascii_case("pdf"))
+        {
+            return Err(CoreError::InvalidInput("Document fingerprinting requires a PDF file".into()));
+        }
         let mut file = std::fs::File::open(path)?;
         if !file.metadata()?.is_file() {
             return Err(CoreError::InvalidInput("Document path is not a regular file".into()));
         }
+        let mut header = [0_u8; 1024];
+        let read = file.read(&mut header)?;
+        if !header[..read].windows(5).any(|window| window == b"%PDF-") {
+            return Err(CoreError::InvalidInput("The selected file does not contain a PDF header".into()));
+        }
+        file.seek(SeekFrom::Start(0))?;
         let mut hasher = Sha256::new();
         let mut buffer = [0_u8; 64 * 1024];
         loop {
@@ -728,6 +739,28 @@ mod tests {
 
         drop(core);
         std::fs::remove_dir_all(root).expect("test workspace should be removable");
+    }
+
+    #[test]
+    fn fingerprints_find_identical_pdf_contents() {
+        let root = std::env::temp_dir().join(format!("pdf-workspace-hash-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let core = Core::open(root.join("workspace")).unwrap();
+        let first_path = root.join("first.pdf");
+        let second_path = root.join("second.pdf");
+        let contents = b"%PDF-1.7\\nidentical content";
+        std::fs::write(&first_path, contents).unwrap();
+        std::fs::write(&second_path, contents).unwrap();
+
+        let first = core.register_document(first_path.to_str().unwrap(), "first.pdf", None, None).unwrap();
+        let second = core.register_document(second_path.to_str().unwrap(), "second.pdf", None, None).unwrap();
+        let duplicates = core.find_duplicate_documents(&first.id).unwrap();
+        assert_eq!(duplicates.len(), 1);
+        assert_eq!(duplicates[0].id, second.id);
+        assert_eq!(duplicates[0].content_hash, core.get_document(&first.id).unwrap().unwrap().content_hash);
+
+        drop(core);
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
