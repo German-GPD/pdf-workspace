@@ -63,3 +63,13 @@ pub struct Setting {
     pub value: serde_json::Value,
     pub updated_at: i64,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LegacyImportReport {
+    pub already_imported: bool,
+    pub recent_documents: u32,
+    pub library_documents: u32,
+    pub annotations: u32,
+    pub skipped_items: u32,
+}
