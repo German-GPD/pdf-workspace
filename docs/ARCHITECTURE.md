@@ -25,6 +25,7 @@ PDF Workspace is a Windows-first, local-first desktop application for reading an
 - The adaptive, configurable **Monic Control Bar**.
 - A more complete settings and personalization system.
 - Evaluate a C# / WebView2 host after the Rust Core is reviewed. If adopted, it replaces the Tauri shell and consumes the same Rust Core through the C ABI; the two desktop shells must not be nested or maintained as parallel runtime layers.
+- A C# / WebView2 host is a future alternative shell; an initial .NET 8 native interop library now exists, but no C# desktop host is implemented.
 - Linux compatibility work after the Windows experience is stabilized.
 
 ## 2. Repository layout — current
@@ -67,6 +68,8 @@ pdf-workspace/
 │           │   └── workspace.rs
 │           ├── lib.rs           # Tauri builder and command registration
 │           └── main.rs          # Desktop entry point
+├── host/                        # Initial .NET native integration layer
+│   └── PdfWorkspace.Core/        # SafeHandle-based Rust C ABI client
 ├── assets/                      # Repository / README assets
 ├── docs/
 │   ├── ARCHITECTURE.md
@@ -131,7 +134,7 @@ The repository now contains a standalone Rust library crate at `core/`, separate
 - Desktop startup imports recent documents, library entries, annotations, and theme once. The source localStorage entries are not deleted.
 - The desktop UI reads recent history and library membership from the core and writes history, library membership, annotations, and theme settings to SQLite. Browser fallback continues to use localStorage.
 
-The Rust core owns structured local data and can import PDF files into its managed library. PDF parsing/rendering, text extraction, and annotated-PDF export remain in PDF.js/PDF-lib. No C# host has been connected yet.
+The Rust core owns structured local data and can import PDF files into its managed library. PDF parsing/rendering, text extraction, and annotated-PDF export remain in PDF.js/PDF-lib. `host/PdfWorkspace.Core/` provides an initial .NET 8 P/Invoke client for the reusable C ABI; a full C# / WebView2 desktop shell has not been implemented or verified.
 
 ## 6. Current boundaries and known architectural debt
 
@@ -175,7 +178,7 @@ pdf-workspace/
     └── decisions/           # Architecture decisions and migration notes
 ```
 
-The current Tauri adapter and the future C# host are alternative desktop shells over the same core. The C# host is not implemented yet; if selected, it will replace Tauri rather than wrap or sit beside it.
+The current Tauri adapter and the future C# host are alternative desktop shells over the same core. The .NET interop library is only a native client, not a desktop shell. If the C# / WebView2 host is selected, it will replace Tauri rather than wrap or sit beside it.
 
 ## 8. Data and storage direction
 
