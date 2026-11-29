@@ -124,7 +124,7 @@ Supported actions:
 | `settings.list` | none | All settings |
 | `settings.remove` | `key` | null |
 
-Action names and JSON field names are case-sensitive. Unknown actions and invalid input return an error envelope. Managed import, managed deletion, and external metadata deletion are serialized by the core's file-operation lock to avoid conflicting file/database transitions.
+Action names and JSON field names are case-sensitive. Unknown actions and invalid input return an error envelope. Numeric and boolean fields are type-checked rather than silently coerced; page numbers must be positive, and zoom must be finite and in the supported range. Document paths and display names have explicit length limits. Search treats `%` and `_` as literal characters. Managed import, managed deletion, registration, relocation, fingerprinting, and membership changes are serialized by the core's file-operation lock to avoid conflicting file/database transitions.
 
 ## C ABI ownership
 
