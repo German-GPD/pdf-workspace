@@ -241,6 +241,18 @@ impl Core {
             return Err(error);
         }
 
+        let copied_hash = match sha256_file(&destination) {
+            Ok(hash) => hash,
+            Err(error) => {
+                let _ = std::fs::remove_file(&destination);
+                return Err(error);
+            }
+        };
+        if copied_hash != content_hash {
+            let _ = std::fs::remove_file(&destination);
+            return Err(CoreError::InvalidInput("The PDF changed while it was being copied; import was cancelled".into()));
+        }
+
         let destination_string = destination.to_string_lossy().into_owned();
         let registration = (|| -> CoreResult<Document> {
             let mut db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
