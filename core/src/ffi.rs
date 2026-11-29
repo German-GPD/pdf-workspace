@@ -57,25 +57,25 @@ fn dispatch(core: &Core, request: Value) -> Result<Value, String> {
     let payload = request.get("payload").cloned().unwrap_or_else(|| json!({}));
 
     let result = match action.as_str() {
-        "workspace.info" => serde_json::to_value(core.workspace_info().map_err(|e| e.to_string())?),
-        "database.integrityCheck" => serde_json::to_value(core.integrity_check().map_err(|e| e.to_string())?),
-        "documents.register" => serde_json::to_value(core.register_document(
+        "workspace.info" => to_json(core.workspace_info().map_err(|e| e.to_string())?),
+        "database.integrityCheck" => to_json(core.integrity_check().map_err(|e| e.to_string())?),
+        "documents.register" => to_json(core.register_document(
             &string(&payload, "path")?,
             &string(&payload, "fileName")?,
             payload.get("fileSize").and_then(Value::as_u64),
             payload.get("pageCount").and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok()),
         ).map_err(|e| e.to_string())?),
-        "documents.get" => serde_json::to_value(core.get_document(&string(&payload, "id")?).map_err(|e| e.to_string())?),
-        "documents.list" => serde_json::to_value(core.list_documents(
+        "documents.get" => to_json(core.get_document(&string(&payload, "id")?).map_err(|e| e.to_string())?),
+        "documents.list" => to_json(core.list_documents(
             optional_string(&payload, "query")?.as_deref(),
             payload.get("favoritesOnly").and_then(Value::as_bool).unwrap_or(false),
         ).map_err(|e| e.to_string())?),
-        "documents.open" => serde_json::to_value(core.mark_document_opened(
+        "documents.open" => to_json(core.mark_document_opened(
             &string(&payload, "id")?,
             number_u32(&payload, "page", Some(1))?,
             payload.get("zoom").and_then(Value::as_f64).unwrap_or(1.0),
         ).map_err(|e| e.to_string())?),
-        "documents.setFavorite" => serde_json::to_value(core.set_document_favorite(
+        "documents.setFavorite" => to_json(core.set_document_favorite(
             &string(&payload, "id")?,
             required(&payload, "favorite")?.as_bool().ok_or("Field 'favorite' must be a boolean")?,
         ).map_err(|e| e.to_string())?),
@@ -83,14 +83,14 @@ fn dispatch(core: &Core, request: Value) -> Result<Value, String> {
             core.remove_document(&string(&payload, "id")?).map_err(|e| e.to_string())?;
             Ok(Value::Null)
         },
-        "documents.recent" => serde_json::to_value(core.list_recent_documents(
+        "documents.recent" => to_json(core.list_recent_documents(
             number_u32(&payload, "limit", Some(50))?,
         ).map_err(|e| e.to_string())?),
-        "library.createCollection" => serde_json::to_value(core.create_collection(
+        "library.createCollection" => to_json(core.create_collection(
             &string(&payload, "name")?,
             optional_string(&payload, "description")?.as_deref(),
         ).map_err(|e| e.to_string())?),
-        "library.listCollections" => serde_json::to_value(core.list_collections().map_err(|e| e.to_string())?),
+        "library.listCollections" => to_json(core.list_collections().map_err(|e| e.to_string())?),
         "library.addDocument" => {
             core.add_document_to_collection(
                 &string(&payload, "collectionId")?,
@@ -109,13 +109,13 @@ fn dispatch(core: &Core, request: Value) -> Result<Value, String> {
             core.delete_collection(&string(&payload, "id")?).map_err(|e| e.to_string())?;
             Ok(Value::Null)
         },
-        "annotations.save" => serde_json::to_value(core.save_annotation(
+        "annotations.save" => to_json(core.save_annotation(
             &string(&payload, "documentId")?,
             number_u32(&payload, "page", None)?,
             &string(&payload, "kind")?,
             required(&payload, "payload")?,
         ).map_err(|e| e.to_string())?),
-        "annotations.list" => serde_json::to_value(core.list_annotations(
+        "annotations.list" => to_json(core.list_annotations(
             &string(&payload, "documentId")?,
             payload.get("page").and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok()),
         ).map_err(|e| e.to_string())?),
@@ -123,26 +123,26 @@ fn dispatch(core: &Core, request: Value) -> Result<Value, String> {
             core.delete_annotation(&string(&payload, "id")?).map_err(|e| e.to_string())?;
             Ok(Value::Null)
         },
-        "bookmarks.add" => serde_json::to_value(core.add_bookmark(
+        "bookmarks.add" => to_json(core.add_bookmark(
             &string(&payload, "documentId")?,
             number_u32(&payload, "page", None)?,
             &string(&payload, "label")?,
         ).map_err(|e| e.to_string())?),
-        "bookmarks.list" => serde_json::to_value(core.list_bookmarks(
+        "bookmarks.list" => to_json(core.list_bookmarks(
             &string(&payload, "documentId")?,
         ).map_err(|e| e.to_string())?),
         "bookmarks.delete" => {
             core.delete_bookmark(&string(&payload, "id")?).map_err(|e| e.to_string())?;
             Ok(Value::Null)
         },
-        "settings.set" => serde_json::to_value(core.set_setting(
+        "settings.set" => to_json(core.set_setting(
             &string(&payload, "key")?,
             required(&payload, "value")?,
         ).map_err(|e| e.to_string())?),
-        "settings.get" => serde_json::to_value(core.get_setting(
+        "settings.get" => to_json(core.get_setting(
             &string(&payload, "key")?,
         ).map_err(|e| e.to_string())?),
-        "settings.list" => serde_json::to_value(core.list_settings().map_err(|e| e.to_string())?),
+        "settings.list" => to_json(core.list_settings().map_err(|e| e.to_string())?),
         "settings.remove" => {
             core.remove_setting(&string(&payload, "key")?).map_err(|e| e.to_string())?;
             Ok(Value::Null)
