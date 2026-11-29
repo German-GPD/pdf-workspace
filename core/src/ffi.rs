@@ -62,6 +62,7 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
         "database.integrityCheck" => to_json(core.integrity_check().map_err(|e| e.to_string())?),
         "backup.create" => to_json(core.create_backup().map_err(|e| e.to_string())?),
         "backup.verify" => to_json(core.verify_backup(&string(&payload, "path")?).map_err(|e| e.to_string())?),
+        "backup.restore" => to_json(core.restore_backup(&string(&payload, "path")?).map_err(|e| e.to_string())?),
         "documents.register" => to_json(core.register_document(
             &string(&payload, "path")?,
             &string(&payload, "fileName")?,
