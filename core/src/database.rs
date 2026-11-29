@@ -161,6 +161,27 @@ impl Database {
         &mut self.connection
     }
 
+    pub fn backup_to(&self, destination: &Path) -> CoreResult<()> {
+        if destination.exists() {
+            return Err(CoreError::InvalidInput("Backup destination already exists".into()));
+        }
+        if let Some(parent) = destination.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        let destination = destination.to_string_lossy().into_owned();
+        self.connection.execute("VACUUM INTO ?1", [&destination])?;
+        Ok(())
+    }
+
+    pub fn verify_file(path: &Path) -> CoreResult<String> {
+        let connection = Connection::open_with_flags(
+            path,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )?;
+        let result: String = connection.query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
+        Ok(result)
+    }
+
     pub fn integrity_check(&self) -> CoreResult<String> {
         let result: String = self.connection.query_row(
             "PRAGMA integrity_check",
