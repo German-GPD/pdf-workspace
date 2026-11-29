@@ -32,9 +32,21 @@ PDF Workspace is a Windows-first, local-first desktop application for reading an
 pdf-workspace/
 ├── core/                         # Standalone Rust core crate
 │   ├── Cargo.toml
+│   ├── include/
+│   │   └── pdf_workspace_core.h   # Native C ABI header
 │   └── src/
-│       ├── lib.rs                 # Rust API and C ABI boundary
-│       └── workspace.rs           # Workspace metadata and initialization
+│       ├── annotations.rs         # Annotations and bookmarks
+│       ├── core.rs                # Core facade, backups, legacy import, managed PDF import
+│       ├── database.rs            # SQLite schema and migrations
+│       ├── documents.rs           # Documents and recent history
+│       ├── error.rs               # Typed core errors
+│       ├── ffi.rs                 # JSON dispatcher and C ABI handles
+│       ├── library.rs             # Library membership and collections
+│       ├── lib.rs                 # Public Rust API
+│       ├── models.rs              # Serializable domain models
+│       ├── notes.rs               # Document notes
+│       ├── settings.rs            # Persistent settings
+│       └── workspace.rs           # Workspace paths
 ├── app/
 │   ├── index.html
 │   ├── package.json
@@ -50,6 +62,7 @@ pdf-workspace/
 │       ├── icons/
 │       └── src/
 │           ├── commands/        # Tauri adapter / IPC commands
+│           │   ├── core.rs
 │           │   └── workspace.rs
 │           ├── lib.rs           # Tauri builder and command registration
 │           └── main.rs          # Desktop entry point
@@ -78,7 +91,7 @@ The current frontend is intentionally small and mostly centralized in `app/src/m
 | PDF rendering | PDF.js (`pdfjs-dist`) | Loads and renders PDF pages |
 | PDF export | PDF-lib (`pdf-lib`) | Used for producing annotated PDF copies |
 | Annotation display | Canvas | Overlay for pen and highlighter strokes |
-| Local persistence | SQLite in Rust Core + existing localStorage UI state | Core owns structured records; frontend currently imports legacy data but has not fully switched reads/writes to core commands |
+| Local persistence | SQLite in Rust Core | Desktop history, library, annotations, and theme use the Rust API; localStorage remains for browser fallback and one-time legacy import |
 | Build tooling | Cargo + Vite + Tauri CLI | Configured in the application package |
 
 The dependency manifest currently includes Tauri API plugins for dialog, filesystem, updater, and process operations. The Rust application registers dialog, filesystem, persisted-scope, updater, and process plugins.
@@ -92,13 +105,13 @@ The following functionality is present in the 0.2.0 codebase and is described as
 - Navigate between pages and change zoom.
 - Search text across the document.
 - Draw with a pen or highlighter on a separate canvas overlay.
-- Persist annotation data locally.
+- Persist annotation data in SQLite through Rust Core on desktop; browser fallback remains localStorage.
 - Export an annotated PDF as a separate copy, preserving the original file.
-- Maintain recent-document and basic library lists locally.
-- Switch between light and dark appearance.
+- Maintain recent-document history and library membership in the Rust Core database on desktop.
+- Switch between light and dark appearance; persist the desktop theme through Rust Core settings.
 - Check for application updates through the Tauri updater integration.
 
-The current data model is lightweight. Recent documents, library entries, and annotations use localStorage; opening and reading desktop files use Tauri filesystem APIs. SQLite is a dependency of the standalone Rust core crate; the frontend still has legacy localStorage access until the UI integration stage.
+On desktop, recent history and library entries are read from SQLite, and annotation changes and theme settings are written through the Rust Core API. Browser-only mode retains localStorage fallback. Desktop file access still uses Tauri filesystem APIs.
 
 ## 5. Rust core foundation
 
@@ -107,21 +120,22 @@ The repository now contains a standalone Rust library crate at `core/`, separate
 - `core/src/database.rs` owns SQLite initialization, schema versions 1–4, WAL configuration, integrity checks, and consistent database snapshots.
 - `core/src/documents.rs` manages document records, recent history, favorites, relocation, and library membership.
 - `core/src/library.rs` manages collections and their document membership.
-- `core/src/annotations.rs` manages annotation records and bookmarks.
-- `core/src/settings.rs` persists JSON settings.
-- `core/src/core.rs` exposes the `Core` facade and imports legacy localStorage data in a single transaction.
-- `core/src/ffi.rs` exposes a JSON action dispatcher and C ABI; `core/include/pdf_workspace_core.h` documents the native contract.
-- Tauri consumes the crate through a local Cargo dependency. `core_execute` is the generic desktop IPC bridge.
-- Desktop startup initializes SQLite and imports recent documents, library entries, annotations, and theme once. The source localStorage entries are not deleted.
+- `core/src/annotations.rs` manages annotation records and bookmarks; `core/src/notes.rs` manages page-linked notes.
+- `core/src/settings.rs` persists validated JSON settings.
+- `core/src/core.rs` exposes the `Core` facade, safe backup/restore operations, bounded retention, transactional legacy import, and managed PDF import.
+- `core/src/ffi.rs` exposes the JSON dispatcher, reusable native handles, and C ABI; `core/include/pdf_workspace_core.h` documents the native contract.
+- Tauri creates one shared `Core` instance at startup. `core_execute` routes desktop IPC through that instance rather than reopening SQLite for every call.
+- Desktop startup imports recent documents, library entries, annotations, and theme once. The source localStorage entries are not deleted.
+- The desktop UI reads recent history and library membership from the core and writes history, library membership, annotations, and theme settings to SQLite. Browser fallback continues to use localStorage.
 
-The Rust core now owns structured local data. PDF parsing/rendering, text extraction, and annotated-PDF export remain in PDF.js/PDF-lib. The UI still uses localStorage for its live reads and writes until a separate cutover is implemented. The C# host is not yet connected.
+The Rust core owns structured local data and can import PDF files into its managed library. PDF parsing/rendering, text extraction, and annotated-PDF export remain in PDF.js/PDF-lib. No C# host has been connected yet.
 
 ## 6. Current boundaries and known architectural debt
 
 These are deliberate targets for stabilization and refactoring, not claims that the current MVP already solves them.
 
 1. **Frontend modularity:** application behavior is concentrated in `main.ts`; separate modules are needed for PDF rendering, search, annotations, library/history, settings, and updater behavior.
-2. **Persistence cutover:** SQLite and the legacy import now exist, but the UI still reads and writes localStorage. The frontend must switch to the Rust API before SQLite becomes the sole source of truth.
+2. **Persistence verification:** desktop persistence now uses the Rust API; the cutover and legacy migration still need an authorized runtime verification pass. Browser fallback intentionally remains localStorage.
 3. **Rust domain layer:** documents, library, annotations, bookmarks, settings, and workspace services exist. PDF processing, updater integration, file watching, and broader recovery workflows remain outside the core.
 4. **Error handling:** file access, malformed PDFs, export failures, and interrupted operations need systematic handling and recovery.
 5. **Document identity:** path-based local keys need a more resilient strategy for renamed, moved, or duplicated files.
