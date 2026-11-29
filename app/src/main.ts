@@ -61,6 +61,7 @@ let activeDocumentId = "";
 let coreRecentCache: RecentDocument[] | null = null;
 let coreLibraryCache: LibraryDocument[] | null = null;
 let annotationSaveQueue: Promise<void> = Promise.resolve();
+let coreTheme: string | null = null;
 let draftMarkup: Markup | null = null;
 let searchMatches: SearchMatch[] = [];
 let searchIndex = -1;
@@ -598,14 +599,21 @@ function collectLegacyCoreData() {
 
 const themeButton = $("theme-toggle");
 function applyTheme() {
-  const saved = localStorage.getItem("pw.theme") || "system";
+  const saved = isTauri() && coreTheme ? coreTheme : (localStorage.getItem("pw.theme") || "system");
   const dark = saved === "dark" || (saved === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   themeButton.title = saved === "system" ? "Тема: системная" : dark ? "Тема: тёмная" : "Тема: светлая";
 }
 themeButton.addEventListener("click", () => {
-  const current = localStorage.getItem("pw.theme") || "system";
-  localStorage.setItem("pw.theme", current === "system" ? "light" : current === "light" ? "dark" : "system");
+  const current = isTauri() && coreTheme ? coreTheme : (localStorage.getItem("pw.theme") || "system");
+  const next = current === "system" ? "light" : current === "light" ? "dark" : "system";
+  if (isTauri()) {
+    coreTheme = next;
+    void coreCall("settings.set", { key: "appearance.theme", value: next })
+      .catch((error: unknown) => showToast(error instanceof Error ? error.message : "Не удалось сохранить тему в Rust Core."));
+  } else {
+    localStorage.setItem("pw.theme", next);
+  }
   applyTheme();
 });
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
@@ -620,6 +628,9 @@ if (isTauri()) {
         collectLegacyCoreData(),
       );
       await refreshCoreLists();
+      const savedTheme = await coreCall<{ value: string } | null>("settings.get", { key: "appearance.theme" });
+      coreTheme = savedTheme?.value || "system";
+      applyTheme();
       if (!report.alreadyImported && (report.recentDocuments || report.libraryDocuments || report.annotations)) {
         showToast("Локальные данные перенесены в Rust Core.");
       }
