@@ -202,9 +202,16 @@ impl Core {
 
         {
             let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+            let managed_root = self.root.join("library").canonicalize()?;
             if let Some(existing) = documents::find_by_hash(db.connection(), &content_hash, None)?
                 .into_iter()
-                .find(|document| document.is_in_library)
+                .find(|document| {
+                    if !document.is_in_library {
+                        return false;
+                    }
+                    Path::new(&document.path).canonicalize()
+                        .is_ok_and(|path| path.is_file() && path.starts_with(&managed_root))
+                })
             {
                 return Ok(existing);
             }
