@@ -37,7 +37,7 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 
 ## Stage 2 — Stabilize and modularize the existing MVP
 
-**Status: in progress — Rust domain and SQLite services implemented; verification and frontend cutover remain**
+**Status: in progress — Rust domain, SQLite, native API, and desktop persistence implemented; verification and owner review remain**
 
 - [x] Create a standalone Rust core crate, independent from the Tauri desktop adapter.
 - [x] Add a thin Tauri command adapter and register workspace commands.
@@ -67,6 +67,7 @@ This roadmap describes the remaining work from the existing functional MVP. Chec
 - [x] Implement the first atomic, idempotent import from existing localStorage data.
 - [x] Add guarded backup restore with an automatic pre-restore safety snapshot.
 - [x] Add bounded backup retention cleanup.
+- [x] Add validated PDF import into managed storage and safe managed-copy deletion without touching original files.
 - [x] Switch desktop history, library, annotations, and theme persistence to the Rust API; retain localStorage for browser fallback and one-time import.
 - [ ] Owner review and acceptance.
 
