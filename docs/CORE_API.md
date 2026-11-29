@@ -102,9 +102,6 @@ Supported actions:
 | `library.addDocument` | `collectionId`, `documentId` | Adds a document to a collection |
 | `library.removeDocument` | `collectionId`, `documentId` | Removes a document from a collection |
 | `library.deleteCollection` | `id` | Deletes a collection without deleting its documents |
-| `library.addDocument` | `collectionId`, `documentId` | null |
-| `library.removeDocument` | `collectionId`, `documentId` | null |
-| `library.deleteCollection` | `id` | null |
 | `annotations.save` | `documentId`, `page`, `kind`, `payload` | Annotation |
 | `annotations.update` | `id`, `page`, `kind`, `payload` | Updated annotation |
 | `annotations.list` | `documentId`, optional `page` | Annotations |
