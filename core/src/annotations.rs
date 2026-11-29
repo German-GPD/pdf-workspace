@@ -67,6 +67,58 @@ pub fn list_annotations(connection: &Connection, document_id: &str, page: Option
     rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
 }
 
+pub fn update_annotation(
+    connection: &Connection,
+    id: &str,
+    page: u32,
+    kind: &str,
+    payload: &serde_json::Value,
+) -> CoreResult<AnnotationRecord> {
+    if page == 0 || kind.trim().is_empty() {
+        return Err(CoreError::InvalidInput("Annotation page and kind are required".into()));
+    }
+    let existing: Option<String> = connection.query_row(
+        "SELECT document_id FROM annotations WHERE id = ?1",
+        [id],
+        |row| row.get(0),
+    ).optional()?;
+    let document_id = existing.ok_or_else(|| CoreError::NotFound(format!("Annotation '{id}'")))?;
+    let document = crate::documents::get(connection, &document_id)?
+        .ok_or_else(|| CoreError::NotFound(format!("Document '{document_id}'")))?;
+    if document.page_count.is_some_and(|total| page > total) {
+        return Err(CoreError::InvalidInput("Annotation page exceeds the document page count".into()));
+    }
+    let payload_json = serde_json::to_string(payload)?;
+    if payload_json.len() > 5 * 1024 * 1024 {
+        return Err(CoreError::InvalidInput("Annotation payload exceeds 5 MiB".into()));
+    }
+    let changed = connection.execute(
+        "UPDATE annotations SET page = ?2, kind = ?3, payload_json = ?4, updated_at = ?5 WHERE id = ?1",
+        params![id, i64::from(page), kind.trim(), payload_json, crate::now_unix()],
+    )?;
+    if changed == 0 {
+        return Err(CoreError::NotFound(format!("Annotation '{id}'")));
+    }
+    let mut statement = connection.prepare(
+        "SELECT id, document_id, page, kind, payload_json, created_at, updated_at FROM annotations WHERE id = ?1"
+    )?;
+    statement.query_row([id], |row| {
+        let json: String = row.get(4)?;
+        let payload = serde_json::from_str(&json).map_err(|error| {
+            rusqlite::Error::FromSqlConversionFailure(4, rusqlite::types::Type::Text, Box::new(error))
+        })?;
+        Ok(AnnotationRecord {
+            id: row.get(0)?,
+            document_id: row.get(1)?,
+            page: row.get::<_, i64>(2)?.max(1) as u32,
+            kind: row.get(3)?,
+            payload,
+            created_at: row.get(5)?,
+            updated_at: row.get(6)?,
+        })
+    }).map_err(Into::into)
+}
+
 pub fn delete_annotation(connection: &Connection, id: &str) -> CoreResult<()> {
     let changed = connection.execute("DELETE FROM annotations WHERE id = ?1", [id])?;
     if changed == 0 {
