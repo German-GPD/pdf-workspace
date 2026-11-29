@@ -212,7 +212,12 @@ impl Core {
             .filter_map(Result::ok)
             .filter_map(|entry| {
                 let file_type = entry.file_type().ok()?;
-                if !file_type.is_file() || entry.path().extension().and_then(|ext| ext.to_str()) != Some("sqlite3") {
+                let path = entry.path();
+                let file_name = path.file_name().and_then(|name| name.to_str()).unwrap_or("");
+                if !file_type.is_file()
+                    || path.extension().and_then(|ext| ext.to_str()) != Some("sqlite3")
+                    || !(file_name.starts_with("pdf-workspace-") || file_name.starts_with("pre-restore-"))
+                {
                     return None;
                 }
                 let modified = entry.metadata().ok()?.modified().ok()?;
