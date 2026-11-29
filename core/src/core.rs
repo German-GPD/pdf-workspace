@@ -289,6 +289,18 @@ impl Core {
         library::list_collections(db.connection())
     }
 
+    pub fn update_collection(
+        &self, id: &str, name: &str, description: Option<&str>,
+    ) -> CoreResult<Collection> {
+        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        library::update_collection(db.connection(), id, name, description)
+    }
+
+    pub fn list_collection_documents(&self, collection_id: &str) -> CoreResult<Vec<Document>> {
+        let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+        library::list_collection_documents(db.connection(), collection_id)
+    }
+
     pub fn update_collection(&self, id: &str, name: &str, description: Option<&str>) -> CoreResult<Collection> {
         let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
         library::update_collection(db.connection(), id, name, description)
