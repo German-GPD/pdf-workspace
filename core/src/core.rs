@@ -1,5 +1,8 @@
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+
+use sha2::{Digest, Sha256};
 
 use crate::annotations;
 use crate::database::Database;
@@ -9,6 +12,20 @@ use crate::library;
 use crate::models::{AnnotationRecord, Bookmark, Collection, Document, RecentDocument, Setting};
 use crate::settings;
 use crate::workspace::{self, WorkspaceInfo};
+
+fn sha256_file(path: &Path) -> CoreResult<String> {
+    let mut file = std::fs::File::open(path)?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0_u8; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Ok(format!("{:x}", hasher.finalize()))
+}
 
 pub struct Core {
     root: PathBuf,
@@ -153,8 +170,6 @@ impl Core {
     /// Copies a validated PDF into the application-managed library and registers it.
     /// The copied file is removed if database registration fails.
     pub fn import_pdf_into_library(&self, source_path: &str, page_count: Option<u32>) -> CoreResult<Document> {
-        use std::io::{Read, Seek, SeekFrom, Write};
-
         let source_path = source_path.trim();
         if source_path.is_empty() {
             return Err(CoreError::InvalidInput("Source PDF path is required".into()));
@@ -173,7 +188,27 @@ impl Core {
         if !header[..read].windows(5).any(|window| window == b"%PDF-") {
             return Err(CoreError::InvalidInput("The selected file does not contain a PDF header".into()));
         }
+        let mut hasher = Sha256::new();
+        let mut hash_buffer = [0_u8; 64 * 1024];
+        loop {
+            let count = file.read(&mut hash_buffer)?;
+            if count == 0 {
+                break;
+            }
+            hasher.update(&hash_buffer[..count]);
+        }
+        let content_hash = format!("{:x}", hasher.finalize());
         file.seek(SeekFrom::Start(0))?;
+
+        {
+            let db = self.database.lock().map_err(|_| CoreError::LockPoisoned)?;
+            if let Some(existing) = documents::find_by_hash(db.connection(), &content_hash, None)?
+                .into_iter()
+                .find(|document| document.is_in_library)
+            {
+                return Ok(existing);
+            }
+        }
 
         let original_name = source.file_name().and_then(|value| value.to_str()).unwrap_or("document.pdf");
         let safe_name: String = original_name.chars()
@@ -217,7 +252,8 @@ impl Core {
                     Some(file_size),
                     page_count,
                 )?;
-                documents::set_in_library(transaction, &document.id, true)
+                let document = documents::set_in_library(transaction, &document.id, true)?;
+                documents::set_content_hash(transaction, &document.id, &content_hash)
             })
         })();
 
