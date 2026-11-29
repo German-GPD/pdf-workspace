@@ -76,7 +76,7 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
     let payload = request.get("payload").cloned().unwrap_or_else(|| json!({}));
 
     let result = match action.as_str() {
-        "core.apiVersion" => to_json(crate::API_VERSION)?,
+        "core.apiVersion" => to_json(crate::API_VERSION),
         "workspace.info" => to_json(core.workspace_info().map_err(|e| e.to_string())?),
         "migration.importLegacy" => to_json(core.import_legacy_data(&payload).map_err(|e| e.to_string())?),
         "database.integrityCheck" => to_json(core.integrity_check().map_err(|e| e.to_string())?),
