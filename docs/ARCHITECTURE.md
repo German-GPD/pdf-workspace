@@ -117,12 +117,12 @@ On desktop, recent history and library entries are read from SQLite, and annotat
 
 The repository now contains a standalone Rust library crate at `core/`, separate from the current Tauri desktop adapter.
 
-- `core/src/database.rs` owns SQLite initialization, schema versions 1–4, WAL configuration, integrity checks, and consistent database snapshots.
-- `core/src/documents.rs` manages document records, recent history, favorites, relocation, and library membership.
+- `core/src/database.rs` owns SQLite initialization, schema versions 1–5, migration-history validation, WAL configuration, integrity checks, and consistent database snapshots.
+- `core/src/documents.rs` manages document records, recent history, favorites, relocation, library membership, SHA-256 fingerprints, and duplicate lookup.
 - `core/src/library.rs` manages collections and their document membership.
 - `core/src/annotations.rs` manages annotation records and bookmarks; `core/src/notes.rs` manages page-linked notes.
 - `core/src/settings.rs` persists validated JSON settings.
-- `core/src/core.rs` exposes the `Core` facade, safe backup/restore operations, bounded retention, transactional legacy import, managed PDF import, and guarded managed-copy deletion.
+- `core/src/core.rs` exposes the `Core` facade, safe backup/restore operations, bounded retention, transactional legacy import, managed PDF import, guarded managed-copy deletion, document availability checks, and streaming SHA-256 fingerprinting.
 - `core/src/ffi.rs` exposes the JSON dispatcher, reusable native handles, and C ABI; `core/include/pdf_workspace_core.h` documents the native contract.
 - Tauri creates one shared `Core` instance at startup. `core_execute` routes desktop IPC through that instance rather than reopening SQLite for every call.
 - Desktop startup imports recent documents, library entries, annotations, and theme once. The source localStorage entries are not deleted.
