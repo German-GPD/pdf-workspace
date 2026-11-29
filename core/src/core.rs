@@ -654,8 +654,13 @@ mod tests {
 
         let imported = core.import_pdf_into_library(source.to_str().unwrap(), Some(1)).unwrap();
         assert!(imported.is_in_library);
-        assert!(std::path::Path::new(&imported.path).is_file());
+        let managed_path = std::path::Path::new(&imported.path).to_path_buf();
+        assert!(managed_path.is_file());
         assert_eq!(core.list_library_documents(None).unwrap().len(), 1);
+        core.remove_managed_pdf(&imported.id).unwrap();
+        assert!(!managed_path.exists());
+        assert!(source.is_file(), "the original PDF must remain untouched");
+        assert!(core.get_document(&imported.id).unwrap().is_none());
 
         let invalid = root.join("not-a-pdf.pdf");
         std::fs::write(&invalid, b"not a PDF").unwrap();
