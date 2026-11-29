@@ -97,19 +97,21 @@ Progress is a manual project indicator, not an automated code-coverage or task-c
 - Экспорт создаёт новую PDF-копию, не перезаписывая исходник.
 - Расположение данных можно будет выбрать: Documents, отдельная папка или диск.
 
-### Технологическое направление
+### Технологии
 
-| Технология | Назначение |
-|---|---|
-| Tauri 2 + Rust | Desktop-оболочка и системная логика |
-| WebView2 | Windows UI runtime |
-| TypeScript | Frontend |
-| PDF.js | Отображение PDF |
-| Canvas / SVG | Слой аннотаций |
-| SQLite | История, настройки, закладки и метаданные |
-| Vite / Cargo | Разработка и сборка |
+| Технология | Статус | Назначение |
+|---|---|---|
+| Tauri 2 + Rust | Реализовано | Desktop-оболочка и системная интеграция |
+| WebView2 | Windows runtime | Отображение интерфейса приложения в Windows |
+| TypeScript + Vite | Реализовано | Frontend приложения |
+| PDF.js | Реализовано | Отображение PDF и работа с текстовым слоем |
+| PDF-lib | Реализовано | Экспорт аннотированной PDF-копии |
+| Canvas | Реализовано | Слой ручки и маркера |
+| localStorage + Tauri FS | Текущая реализация | Локальные записи истории, библиотеки и аннотаций |
+| SQLite | Планируется / требует решения | Структурированные данные, настройки, закладки и метаданные |
+| Vue | Не выбран | Возможный вариант для будущего обновления frontend |
 
-Стек предварительный. Совместимость и лицензии зависимостей будут проверены до релиза. Отдельно предстоит выбрать надёжный механизм экспорта аннотаций в PDF.
+Текущий интерфейс написан на TypeScript и CSS без Vue. Модульная переработка frontend и выбор дальнейшего UI-стека будут отдельным этапом. SQLite пока не подключён: сначала необходимо определить модель данных и безопасную миграцию существующих локальных записей.
 
 ### Дорожная карта
 
@@ -151,7 +153,7 @@ Progress is a manual project indicator, not an automated code-coverage or task-c
 
 ## English
 
-**PDF Workspace** is a planned free Windows desktop application for reading, organizing, and annotating PDF documents. It is primarily designed for teachers, students, and anyone who works with documents regularly.
+**PDF Workspace** is an early functional Windows desktop application for reading and annotating PDF documents, with additional library and personalization features planned. It is primarily designed for teachers, students, and anyone who works with documents regularly.
 
 ### Planned features
 
@@ -189,7 +191,7 @@ The stack is preliminary. Dependency compatibility, licensing, and the PDF annot
 
 ## Español
 
-**PDF Workspace** será una aplicación gratuita para Windows destinada a leer, organizar y anotar documentos PDF. Está pensada principalmente para docentes, estudiantes y cualquier persona que trabaje habitualmente con documentos.
+**PDF Workspace** es una aplicación de escritorio funcional en fase MVP para Windows, destinada a leer y anotar documentos PDF; las funciones avanzadas de biblioteca y personalización siguen en desarrollo. Está pensada principalmente para docentes, estudiantes y cualquier persona que trabaje habitualmente con documentos.
 
 ### Funciones previstas
 
