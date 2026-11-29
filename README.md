@@ -20,7 +20,7 @@
 
 <p align="center">
   <strong>20% · Early MVP</strong><br>
-  <progress value="20" max="100">20%</progress>
+  <code>████░░░░░░░░░░░░░░░░</code>
 </p>
 
 | Milestone | Meaning |
