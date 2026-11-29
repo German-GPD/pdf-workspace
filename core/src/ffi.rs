@@ -88,6 +88,13 @@ fn optional_bool(payload: &Value, key: &str, default: bool) -> Result<bool, Stri
 }
 
 pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
+    match catch_unwind(AssertUnwindSafe(|| execute_inner(core, request))) {
+        Ok(result) => result,
+        Err(_) => Err("The PDF Workspace core encountered an unexpected panic".into()),
+    }
+}
+
+fn execute_inner(core: &Core, request: Value) -> Result<Value, String> {
     let action = string(&request, "action")?;
     let payload = request.get("payload").cloned().unwrap_or_else(|| json!({}));
 
