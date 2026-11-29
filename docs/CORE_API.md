@@ -88,7 +88,8 @@ Supported actions:
 | `documents.fingerprint` | `id` | Calculates and persists a streaming SHA-256 fingerprint |
 | `documents.findDuplicates` | `id` | Finds other registered documents with identical contents |
 | `documents.list` | optional `query`, `favoritesOnly` | All registered documents |
-| `documents.open` | `id`, optional `page`, `zoom` | Updated recent-document record |
+| `documents.open` | `id`, optional `page`, `zoom` | Marks a document as opened and updates its recent timestamp |
+| `documents.updatePosition` | `id`, `page`, `zoom` | Updates the saved reading position without changing recent ordering |
 | `documents.recent` | optional `limit` | Recent documents |
 | `documents.setFavorite` | `id`, `favorite` | Updated document |
 | `documents.relocate` | `id`, `newPath`, `newFileName` | Validates and stores the canonical path of an existing PDF file |
