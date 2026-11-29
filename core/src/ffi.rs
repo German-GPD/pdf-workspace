@@ -59,6 +59,8 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
     let result = match action.as_str() {
         "workspace.info" => to_json(core.workspace_info().map_err(|e| e.to_string())?),
         "database.integrityCheck" => to_json(core.integrity_check().map_err(|e| e.to_string())?),
+        "backup.create" => to_json(core.create_backup().map_err(|e| e.to_string())?),
+        "backup.verify" => to_json(core.verify_backup(&string(&payload, "path")?).map_err(|e| e.to_string())?),
         "documents.register" => to_json(core.register_document(
             &string(&payload, "path")?,
             &string(&payload, "fileName")?,
@@ -75,6 +77,15 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
             number_u32(&payload, "page", Some(1))?,
             payload.get("zoom").and_then(Value::as_f64).unwrap_or(1.0),
         ).map_err(|e| e.to_string())?),
+        "documents.relocate" => to_json(core.relocate_document(
+            &string(&payload, "id")?,
+            &string(&payload, "newPath")?,
+            &string(&payload, "newFileName")?,
+        ).map_err(|e| e.to_string())?),
+        "documents.clearRecent" => {
+            core.clear_recent_documents().map_err(|e| e.to_string())?;
+            Ok(Value::Null)
+        },
         "documents.setFavorite" => to_json(core.set_document_favorite(
             &string(&payload, "id")?,
             required(&payload, "favorite")?.as_bool().ok_or("Field 'favorite' must be a boolean")?,
