@@ -200,6 +200,34 @@ impl Database {
         Ok(())
     }
 
+    pub fn restore_from(&mut self, source_path: &Path) -> CoreResult<()> {
+        let source = Connection::open_with_flags(
+            source_path,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )?;
+        let integrity: String = source.query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
+        if integrity != "ok" {
+            return Err(CoreError::InvalidInput(format!("Backup failed integrity check: {integrity}")));
+        }
+        let source_version: i64 = source.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        if source_version > CURRENT_SCHEMA_VERSION {
+            return Err(CoreError::InvalidInput(format!(
+                "Backup schema version {source_version} is newer than supported version {CURRENT_SCHEMA_VERSION}"
+            )));
+        }
+
+        {
+            let backup = rusqlite::backup::Backup::new(&source, &mut self.connection)?;
+            backup.run_to_completion(64, Duration::from_millis(50), None)?;
+        }
+
+        self.connection.pragma_update(None, "foreign_keys", "ON")?;
+        self.connection.pragma_update(None, "journal_mode", "WAL")?;
+        self.connection.pragma_update(None, "synchronous", "NORMAL")?;
+        self.migrate()?;
+        Ok(())
+    }
+
     pub fn verify_file(path: &Path) -> CoreResult<String> {
         let connection = Connection::open_with_flags(
             path,
