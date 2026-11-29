@@ -9,11 +9,15 @@ pub fn create_collection(connection: &Connection, name: &str, description: Optio
     if name.is_empty() || name.chars().count() > 80 {
         return Err(CoreError::InvalidInput("Collection name must contain 1 to 80 characters".into()));
     }
+    let description = description.map(str::trim).filter(|value| !value.is_empty());
+    if description.is_some_and(|value| value.chars().count() > 2_000) {
+        return Err(CoreError::InvalidInput("Collection description must not exceed 2000 characters".into()));
+    }
     let now = crate::now_unix();
     let id = Uuid::new_v4().to_string();
     connection.execute(
         "INSERT INTO collections(id, name, description, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)",
-        params![id, name, description.map(str::trim).filter(|value| !value.is_empty()), now],
+        params![id, name, description, now],
     )?;
     get_collection(connection, &id)?.ok_or_else(|| CoreError::NotFound(format!("Collection '{id}'")))
 }
@@ -67,9 +71,13 @@ pub fn update_collection(
     if name.is_empty() || name.chars().count() > 80 {
         return Err(CoreError::InvalidInput("Collection name must contain 1 to 80 characters".into()));
     }
+    let description = description.map(str::trim).filter(|value| !value.is_empty());
+    if description.is_some_and(|value| value.chars().count() > 2_000) {
+        return Err(CoreError::InvalidInput("Collection description must not exceed 2000 characters".into()));
+    }
     let changed = connection.execute(
         "UPDATE collections SET name = ?2, description = ?3, updated_at = ?4 WHERE id = ?1",
-        params![id, name, description.map(str::trim).filter(|value| !value.is_empty()), crate::now_unix()],
+        params![id, name, description, crate::now_unix()],
     )?;
     if changed == 0 {
         return Err(CoreError::NotFound(format!("Collection '{id}'")));
