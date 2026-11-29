@@ -78,7 +78,7 @@ Supported actions:
 | `workspace.info` | none | Workspace paths and schema version |
 | `database.integrityCheck` | none | SQLite integrity result |
 | `backup.create` | none | New backup path |
-| `backup.verify` | `path` | Integrity result; path must be inside `backups/` |
+| `backup.verify` | `path` | Checks SQLite integrity, foreign keys, schema compatibility, and migration history; path must be inside `backups/` |
 | `backup.restore` | `path` | Restores a verified backup and returns an automatic pre-restore safety snapshot |
 | `backup.prune` | optional `keepLatest` | Removes older core-created SQLite backups; keeps at least one |
 | `migration.importLegacy` | `recent`, `library`, `annotations`, optional `theme` | Import report; idempotent |
@@ -222,6 +222,6 @@ The first import preserves document paths, names, recent timestamps, library mem
 - Managed PDF import validates the file extension and PDF header, copies from an already-open source handle to a temporary file, verifies the copied size, atomically renames it into the app-owned library, and registers metadata in a SQLite transaction. If registration fails, the copied file is removed. Managed deletion moves the copy into a private trash staging area before the database transaction; on transaction failure the file is restored. External source files are rejected. PDF parsing, page rendering, text extraction, and annotated-PDF export remain in the TypeScript/PDF.js/PDF-lib frontend. The core stores structured annotations, bookmarks, and notes but does not parse PDF page content.
 - A reusable C ABI handle is implemented for native hosts; the convenience one-shot JSON call still opens the database for each request.
 - There is no C# host wired to the native library yet.
-- Database backup creation, integrity verification, guarded restore with a pre-restore safety snapshot, and bounded retention cleanup are implemented in code; they still require authorized verification.
+- Database backup creation, SQLite integrity and foreign-key verification, schema/migration-history validation, guarded restore with a pre-restore safety snapshot, and bounded retention cleanup are implemented in code; they still require authorized verification.
 - The schema and action names are not yet frozen as a stable external compatibility contract.
 - All code and tests require an authorized build/test pass before being considered verified.
