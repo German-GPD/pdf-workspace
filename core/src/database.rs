@@ -6,6 +6,45 @@ use crate::error::{CoreError, CoreResult};
 
 const CURRENT_SCHEMA_VERSION: i64 = 5;
 
+fn foreign_key_violation(connection: &Connection) -> CoreResult<Option<String>> {
+    let mut statement = connection.prepare("PRAGMA foreign_key_check")?;
+    let mut rows = statement.query([])?;
+    if let Some(row) = rows.next()? {
+        let table: String = row.get(0)?;
+        let row_id: Option<i64> = row.get(1)?;
+        let parent: String = row.get(2)?;
+        let constraint: i64 = row.get(3)?;
+        return Ok(Some(format!(
+            "Foreign key violation in table '{table}' (row {row_id:?}, parent '{parent}', constraint {constraint})"
+        )));
+    }
+    Ok(None)
+}
+
+fn validate_backup_connection(connection: &Connection) -> CoreResult<String> {
+    let integrity: String = connection.query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
+    if integrity != "ok" {
+        return Ok(integrity);
+    }
+
+    let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    if version < 1 || version > CURRENT_SCHEMA_VERSION {
+        return Err(CoreError::InvalidInput(format!("Unsupported backup schema version {version}")));
+    }
+    let (count, minimum, maximum): (i64, Option<i64>, Option<i64>) = connection.query_row(
+        "SELECT COUNT(*), MIN(version), MAX(version) FROM schema_migrations",
+        [],
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+    )?;
+    if count != version || minimum != Some(1) || maximum != Some(version) {
+        return Err(CoreError::InvalidInput("Backup migration history is inconsistent".into()));
+    }
+    if let Some(violation) = foreign_key_violation(connection)? {
+        return Ok(violation);
+    }
+    Ok("ok".into())
+}
+
 pub struct Database {
     connection: Connection,
 }
@@ -269,15 +308,9 @@ impl Database {
             source_path,
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
         )?;
-        let integrity: String = source.query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
-        if integrity != "ok" {
-            return Err(CoreError::InvalidInput(format!("Backup failed integrity check: {integrity}")));
-        }
-        let source_version: i64 = source.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        if source_version > CURRENT_SCHEMA_VERSION {
-            return Err(CoreError::InvalidInput(format!(
-                "Backup schema version {source_version} is newer than supported version {CURRENT_SCHEMA_VERSION}"
-            )));
+        let verification = validate_backup_connection(&source)?;
+        if verification != "ok" {
+            return Err(CoreError::InvalidInput(format!("Backup verification failed: {verification}")));
         }
 
         {
@@ -297,8 +330,7 @@ impl Database {
             path,
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
         )?;
-        let result: String = connection.query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
-        Ok(result)
+        validate_backup_connection(&connection)
     }
 
     pub fn integrity_check(&self) -> CoreResult<String> {
@@ -307,7 +339,10 @@ impl Database {
             [],
             |row| row.get(0),
         )?;
-        Ok(result)
+        if result != "ok" {
+            return Ok(result);
+        }
+        Ok(foreign_key_violation(&self.connection)?.unwrap_or_else(|| "ok".into()))
     }
 
     pub fn setting_json(&self, key: &str) -> CoreResult<Option<String>> {
