@@ -237,6 +237,10 @@ impl Core {
                             "size": markup.get("size").cloned().unwrap_or(serde_json::Value::Null),
                             "points": markup.get("points").cloned().unwrap_or(serde_json::Value::Array(Vec::new()))
                         });
+                        if serde_json::to_vec(&payload)?.len() > 5 * 1024 * 1024 {
+                            report.skipped_items += 1;
+                            continue;
+                        }
                         annotations::save_annotation(transaction, &document.id, page, kind, &payload)?;
                         report.annotations += 1;
                     }
