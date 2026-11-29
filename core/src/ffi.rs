@@ -84,6 +84,7 @@ pub fn execute(core: &Core, request: Value) -> Result<Value, String> {
         ).map_err(|e| e.to_string())?),
         "library.importPdf" => to_json(core.import_pdf_into_library(
             &string(&payload, "path")?,
+            payload.get("pageCount").and_then(Value::as_u64).and_then(|value| u32::try_from(value).ok()),
         ).map_err(|e| e.to_string())?),
         "library.listDocuments" => to_json(core.list_library_documents(
             optional_string(&payload, "query")?.as_deref(),
