@@ -1,6 +1,8 @@
 #ifndef PDF_WORKSPACE_CORE_H
 #define PDF_WORKSPACE_CORE_H
 
+#include <stdint.h>
+
 #ifdef _WIN32
   #ifdef PDF_WORKSPACE_CORE_BUILD
     #define PW_CORE_API __declspec(dllexport)
@@ -20,6 +22,9 @@ extern "C" {
  * Release it with pdf_workspace_core_string_free.
  */
 PW_CORE_API char *pdf_workspace_core_version(void);
+
+/* Returns the major version of the JSON action and native C ABI contract. */
+PW_CORE_API uint32_t pdf_workspace_core_api_version(void);
 
 /*
  * Initializes the workspace directories, opens the SQLite database, and applies pending migrations beneath root_utf8.
